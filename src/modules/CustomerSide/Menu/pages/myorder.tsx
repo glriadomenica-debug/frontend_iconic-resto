@@ -9,8 +9,13 @@ interface TransactionDetail {
   qty: number;
   price: number;
   subtotal: number;
+
   product?: {
     product_name: string;
+  };
+
+  size?: {
+    size_name: string;
   };
 }
 
@@ -52,7 +57,7 @@ export default function MyOrdersPage() {
       }
 
       const res = await axios.get(
-        `http://192.168.101.4:8000/api/my-orders/${token}`,
+        `http://127.0.0.1:8000/api/my-orders/${token}`,
       );
 
       setOrders(res.data.data ?? []);
@@ -119,6 +124,7 @@ export default function MyOrdersPage() {
 
   return (
     <div className="p-4 lg:p-6 min-h-screen bg-gray-100">
+      {/* PAGE HEADER */}
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-gray-800">My Orders</h1>
 
@@ -127,10 +133,12 @@ export default function MyOrdersPage() {
         </p>
       </div>
 
+      {/* ORDERS */}
       <div className="space-y-5 grid grid-cols-1">
         {orders.length > 0 ? (
           orders.map((order) => (
             <div key={order.id} className="bg-white rounded-2xl shadow-md p-5">
+              {/* ORDER HEADER */}
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
                 <div>
                   <h2 className="font-bold text-xl text-orange-500">
@@ -146,6 +154,7 @@ export default function MyOrdersPage() {
                   <p className="text-md text-gray-500">{order.customer_name}</p>
                 </div>
 
+                {/* KITCHEN STATUS */}
                 <div className="flex flex-col items-start sm:items-end gap-2">
                   <span className="text-sm text-gray-500">Kitchen Status</span>
 
@@ -159,8 +168,8 @@ export default function MyOrdersPage() {
                 </div>
               </div>
 
+              {/* PAYMENT */}
               <div className="bg-gray-50 rounded-xl p-4 mb-5">
-                {/* PAYMENT STATUS */}
                 <div className="flex items-center justify-between">
                   <span className="text-md text-gray-600">Payment Status</span>
 
@@ -182,22 +191,33 @@ export default function MyOrdersPage() {
                 </div>
               </div>
 
+              {/* ORDER ITEMS */}
               <div className="space-y-3">
                 {order.transaction_details?.map((item) => (
                   <div
                     key={item.id}
                     className="flex items-center justify-between border-b pb-3"
                   >
+                    {/* PRODUCT INFO */}
                     <div>
                       <h3 className="font-medium text-gray-800">
                         {item.product?.product_name ?? "Unknown Product"}
                       </h3>
 
-                      <p className="text-sm text-gray-500">
+                      {/* SIZE */}
+                      {item.size?.size_name && (
+                        <p className="text-sm text-orange-500 font-medium mt-1">
+                          Size: {item.size.size_name}
+                        </p>
+                      )}
+
+                      {/* QTY x PRICE */}
+                      <p className="text-sm text-gray-500 mt-1">
                         {item.qty} x {formatCurrency(item.price)}
                       </p>
                     </div>
 
+                    {/* SUBTOTAL */}
                     <h3 className="font-semibold text-orange-500">
                       {formatCurrency(item.subtotal)}
                     </h3>
@@ -205,6 +225,7 @@ export default function MyOrdersPage() {
                 ))}
               </div>
 
+              {/* TOTAL */}
               <div className="flex items-center justify-between mt-5 pt-4 border-t">
                 <h2 className="font-bold text-lg">Total</h2>
 
