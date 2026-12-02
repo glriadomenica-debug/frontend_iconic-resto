@@ -31,7 +31,7 @@ export default function EditCategory() {
       setLoading(true);
 
       const response = await axios.get(
-        `http://192.168.101.4:8000/api/categories/${id}`,
+        `http://192.168.101.6:8000/api/categories/${id}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -75,7 +75,7 @@ export default function EditCategory() {
       setSaving(true);
 
       await axios.put(
-        `http://192.168.101.4:8000/api/categories/${id}`,
+        `http://192.168.101.6:8000/api/categories/${id}`,
         {
           category_name: formCategory.category_name.trim(),
         },
