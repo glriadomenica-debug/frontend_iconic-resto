@@ -3,9 +3,17 @@ import axios from "axios";
 import { FaCartPlus } from "react-icons/fa";
 import MenuDetailModal from "../../../../components/modals/CustomerSide/Menu/MenuDetailModal";
 
+const API_URL = "http://127.0.0.1:8000";
+
 interface Category {
   id: number;
   category_name: string;
+}
+
+interface ProductSize {
+  id: number;
+  size: "Small" | "Medium" | "Large" | string;
+  price: number;
 }
 
 interface Product {
@@ -15,30 +23,30 @@ interface Product {
   stock: number;
   image: string;
   category?: Category;
+  sizes: ProductSize[];
 }
 
 interface CartItem extends Product {
   qty: number;
+  selectedSize: ProductSize;
 }
 
 export default function MenuPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [cart, setCart] = useState<CartItem[]>([]);
-
   const [checkoutError, setCheckoutError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cashier_payment");
   const [customerName, setCustomerName] = useState("");
   const [tableNumber, setTableNumber] = useState("");
-
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
   const [openDetail, setOpenDetail] = useState(false);
-
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-
-  // null = All Categories
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedSize, setSelectedSize] = useState<ProductSize | null>(null);
+  const [openSizeModal, setOpenSizeModal] = useState(false);
 
   const getCustomerToken = () => {
     let token = localStorage.getItem("customer_token");
@@ -47,19 +55,15 @@ export default function MenuPage() {
       token = crypto.randomUUID();
       localStorage.setItem("customer_token", token);
     }
-
     return token;
   };
 
-  /**
-   * Fetch Products
-   */
   const fetchProducts = async (
     page = 1,
     categoryId: number | null = selectedCategory,
   ) => {
     try {
-      let url = `http://192.168.101.4:8000/api/products?page=${page}`;
+      let url = `${API_URL}/api/products?page=${page}`;
 
       if (categoryId !== null) {
         url += `&category_id=${categoryId}`;
@@ -67,7 +71,15 @@ export default function MenuPage() {
 
       const res = await axios.get(url);
 
-      setProducts(res.data?.data?.data || []);
+      const productData = res.data?.data?.data || [];
+
+      const productsWithSize = productData.filter(
+        (product: Product) =>
+          Array.isArray(product.sizes) && product.sizes.length > 0,
+      );
+
+      setProducts(productsWithSize);
+
       setTotalPages(res.data?.data?.last_page || 1);
     } catch (error) {
       console.log("Error fetching products:", error);
@@ -80,8 +92,7 @@ export default function MenuPage() {
   const fetchCategories = async () => {
     try {
       const token = localStorage.getItem("token");
-
-      const res = await axios.get("http://192.168.101.4:8000/api/categories", {
+      const res = await axios.get(`${API_URL}/api/categories`, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -94,6 +105,7 @@ export default function MenuPage() {
       setCategories(categoryData);
     } catch (error) {
       console.log("Error fetching categories:", error);
+
       setCategories([]);
     }
   };
@@ -102,16 +114,11 @@ export default function MenuPage() {
     fetchProducts(currentPage, selectedCategory);
   }, [currentPage, selectedCategory]);
 
-  /**
-   * Fetch categories once when page loads
-   */
   useEffect(() => {
     fetchCategories();
   }, []);
 
-  /**
-   * Handle category dropdown
-   */
+  //category change
   const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value;
 
@@ -120,17 +127,37 @@ export default function MenuPage() {
     } else {
       setSelectedCategory(Number(value));
     }
-
-    // Reset pagination when category changes
+    // Reset pagination
     setCurrentPage(1);
   };
 
-  /**
-   * Add Product To Cart
-   */
-  const addToCart = (product: Product) => {
+  //open size selection
+  const openSizeSelection = (product: Product) => {
+    if (!product.sizes || product.sizes.length === 0) {
+      return;
+    }
+
+    setSelectedProduct(product);
+    // Select first size by default
+    setSelectedSize(product.sizes[0]);
+    setOpenSizeModal(true);
+  };
+
+  //  close size modal
+  const closeSizeModal = () => {
+    setOpenSizeModal(false);
+    setSelectedProduct(null);
+    setSelectedSize(null);
+  };
+
+  //add product to cart
+  const addToCart = (product: Product, size: ProductSize) => {
     setCart((prev) => {
-      const exist = prev.find((item) => item.id === product.id);
+      //  Same product + same size = same cart item
+      //  Same product + different size = different cart item
+      const exist = prev.find(
+        (item) => item.id === product.id && item.selectedSize.id === size.id,
+      );
 
       if (exist) {
         if (exist.qty >= product.stock) {
@@ -139,7 +166,7 @@ export default function MenuPage() {
         }
 
         return prev.map((item) =>
-          item.id === product.id
+          item.id === product.id && item.selectedSize.id === size.id
             ? {
                 ...item,
                 qty: item.qty + 1,
@@ -152,22 +179,28 @@ export default function MenuPage() {
         ...prev,
         {
           ...product,
+          // cart price = selected size price
+          price: Number(size.price),
+          selectedSize: size,
           qty: 1,
         },
       ];
     });
+    closeSizeModal();
   };
 
-  /**
-   * Change Cart Quantity
-   */
-  const changeQty = (id: number, qty: number) => {
-    const product = products.find((p) => p.id === id);
+  // Change cart quantity
+  const changeQty = (productId: number, sizeId: number, qty: number) => {
+    const product = products.find((p) => p.id === productId);
 
     if (!product) return;
 
     if (qty <= 0) {
-      setCart((prev) => prev.filter((item) => item.id !== id));
+      setCart((prev) =>
+        prev.filter(
+          (item) => !(item.id === productId && item.selectedSize.id === sizeId),
+        ),
+      );
       return;
     }
 
@@ -178,7 +211,7 @@ export default function MenuPage() {
 
     setCart((prev) =>
       prev.map((item) =>
-        item.id === id
+        item.id === productId && item.selectedSize.id === sizeId
           ? {
               ...item,
               qty,
@@ -188,14 +221,13 @@ export default function MenuPage() {
     );
   };
 
-  /**
-   * Calculate total
-   */
-  const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+  //  Calculate total
+  const total = cart.reduce(
+    (sum, item) => sum + Number(item.selectedSize.price) * item.qty,
+    0,
+  );
 
-  /**
-   * Checkout
-   */
+  // Checkout
   const checkout = async () => {
     if (cart.length === 0) {
       setCheckoutError(
@@ -220,16 +252,24 @@ export default function MenuPage() {
 
         items: cart.map((item) => ({
           product_id: item.id,
+
+          // Selected size from Admin
+          size_id: item.selectedSize.id,
+
           qty: item.qty,
         })),
       };
 
+      console.log("CHECKOUT PAYLOAD:", payload);
+
       const res = await axios({
         method: "POST",
-        url: "http://192.168.101.4:8000/api/transactions",
+        url: `${API_URL}/api/transactions`,
+
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
+
         data: payload,
       });
 
@@ -237,31 +277,33 @@ export default function MenuPage() {
 
       const id = res.data.data.id;
 
+      // Get transaction detail
       const detail = await axios({
         method: "GET",
-        url: `http://192.168.101.4:8000/api/transactions/${id}`,
+        url: `${API_URL}/api/transactions/${id}`,
+
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
       });
 
       setSelectedTransaction(detail.data.data);
+
       setOpenDetail(true);
 
+      // Self Payment direct to whatsapp
       if (paymentMethod === "self_payment") {
         const adminPhone = "628211695844";
 
-        const message = `
-Hello Admin, Saya ingin melakukan pembayaran self payment.
-Nama Customer : ${customerName}
-Nomor Meja : ${tableNumber}
-Total Payment : $${total.toLocaleString("en-US", {
+        const message = `Hello Admin, Saya ingin melakukan pembayaran self payment.
+        Nama Customer : ${customerName}
+        Nomor Meja : ${tableNumber}
+        Total Payment : $${total.toLocaleString("en-US", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         })}
-Mohon kirim nomor rekening pembayaran.
-
-Terima kasih 🙌`;
+        Mohon kirim nomor rekening pembayaran.
+        Terima kasih 🙌`;
 
         window.open(
           `https://wa.me/${adminPhone}?text=${encodeURIComponent(message)}`,
@@ -272,7 +314,7 @@ Terima kasih 🙌`;
       setCustomerName("");
       setTableNumber("");
     } catch (err: any) {
-      console.log(err);
+      console.log("CHECKOUT ERROR:", err);
 
       const message =
         err?.response?.data?.message ||
@@ -287,9 +329,7 @@ Terima kasih 🙌`;
   return (
     <>
       <div className="flex flex-col gap-6 p-4 lg:flex-row lg:p-6">
-        {/* =========================
-            MENU SECTION
-        ========================== */}
+        {/* Menu section */}
         <div className="w-full rounded-2xl bg-white p-4 shadow-md lg:w-2/3 lg:p-6">
           <div className="mb-6">
             <h1 className="text-2xl font-bold text-gray-800">
@@ -300,9 +340,7 @@ Terima kasih 🙌`;
               Choose your favorite food & drinks
             </p>
 
-            {/* =========================
-                CATEGORY FILTER DROPDOWN
-            ========================== */}
+            {/* Category filter */}
             <div className="mt-5">
               <label
                 htmlFor="category-filter"
@@ -328,9 +366,7 @@ Terima kasih 🙌`;
             </div>
           </div>
 
-          {/* =========================
-              PRODUCTS
-          ========================== */}
+          {/* Products */}
           {products.length > 0 ? (
             <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-3">
               {products.map((p) => (
@@ -352,14 +388,27 @@ Terima kasih 🙌`;
                   <div className="relative flex h-full flex-col justify-end p-4 text-white">
                     <h2 className="text-lg font-bold">{p.product_name}</h2>
 
-                    <p className="mt-1 text-sm">
-                      $
-                      {p.price.toLocaleString("en-US", {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </p>
+                    {/* Size prices */}
+                    <div className="mt-1 space-y-0.5 text-xs">
+                      {p.sizes.map((size) => (
+                        <div
+                          key={size.id}
+                          className="flex items-center justify-between gap-2"
+                        >
+                          <span>{size.size}</span>
 
+                          <span className="font-medium">
+                            $
+                            {Number(size.price).toLocaleString("en-US", {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2,
+                            })}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Stock */}
                     {p.stock > 0 ? (
                       <p className="mt-1 text-xs opacity-80">
                         {p.stock} available
@@ -370,13 +419,15 @@ Terima kasih 🙌`;
                       </p>
                     )}
 
-                    {/* Add To Cart */}
+                    {/* Add to CART */}
                     <button
                       type="button"
-                      onClick={() => addToCart(p)}
-                      disabled={p.stock === 0}
+                      onClick={() => openSizeSelection(p)}
+                      disabled={
+                        p.stock === 0 || !p.sizes || p.sizes.length === 0
+                      }
                       className={`mt-4 flex items-center justify-center rounded-xl py-2 transition ${
-                        p.stock === 0
+                        p.stock === 0 || !p.sizes || p.sizes.length === 0
                           ? "cursor-not-allowed bg-gray-400"
                           : "cursor-pointer bg-orange-500 hover:bg-orange-600"
                       }`}
@@ -388,9 +439,7 @@ Terima kasih 🙌`;
               ))}
             </div>
           ) : (
-            /* =========================
-                EMPTY PRODUCTS
-            ========================== */
+            // Empty product
             <div className="flex min-h-64 items-center justify-center">
               <p className="text-gray-500">
                 {selectedCategory !== null
@@ -400,9 +449,7 @@ Terima kasih 🙌`;
             </div>
           )}
 
-          {/* =========================
-              PAGINATION
-          ========================== */}
+          {/* Pagination */}
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
@@ -436,9 +483,7 @@ Terima kasih 🙌`;
           </div>
         </div>
 
-        {/* =========================
-            CART SECTION
-        ========================== */}
+        {/* Cart section */}
         <div className="h-fit w-full rounded-2xl bg-white p-4 shadow-md lg:w-1/3 lg:p-6">
           <h1 className="mb-5 text-2xl font-bold text-gray-800">Cart Order</h1>
 
@@ -472,30 +517,45 @@ Terima kasih 🙌`;
             />
           </div>
 
-          {/* Cart Items */}
+          {/* Cart items */}
           <div className="space-y-4">
             {cart.length > 0 ? (
               cart.map((item) => (
-                <div key={item.id} className="border-b pb-4">
-                  <div className="flex items-center justify-between">
+                <div
+                  key={`${item.id}-${item.selectedSize.id}`}
+                  className="border-b pb-4"
+                >
+                  <div className="flex items-center justify-between gap-3">
                     <div>
                       <h2 className="font-semibold text-gray-800">
                         {item.product_name}
                       </h2>
 
+                      {/* Selected Size */}
+                      <p className="text-sm font-medium text-orange-500">
+                        Size: {item.selectedSize.size}
+                      </p>
+
+                      {/* Selected Size Price */}
                       <p className="text-sm text-gray-500">
                         $
-                        {item.price.toLocaleString("en-US", {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
+                        {Number(item.selectedSize.price).toLocaleString(
+                          "en-US",
+                          {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          },
+                        )}
                       </p>
                     </div>
 
+                    {/* Quantity */}
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
-                        onClick={() => changeQty(item.id, item.qty - 1)}
+                        onClick={() =>
+                          changeQty(item.id, item.selectedSize.id, item.qty - 1)
+                        }
                         className="h-8 w-8 cursor-pointer rounded-lg bg-red-500 text-white hover:bg-red-600"
                       >
                         -
@@ -505,12 +565,25 @@ Terima kasih 🙌`;
 
                       <button
                         type="button"
-                        onClick={() => changeQty(item.id, item.qty + 1)}
+                        onClick={() =>
+                          changeQty(item.id, item.selectedSize.id, item.qty + 1)
+                        }
                         className="h-8 w-8 cursor-pointer rounded-lg bg-green-500 text-white hover:bg-green-600"
                       >
                         +
                       </button>
                     </div>
+                  </div>
+
+                  {/* Subtotal */}
+                  <div className="mt-2 text-right text-sm font-semibold text-gray-700">
+                    $
+                    {(
+                      Number(item.selectedSize.price) * item.qty
+                    ).toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
                   </div>
                 </div>
               ))
@@ -519,7 +592,7 @@ Terima kasih 🙌`;
             )}
           </div>
 
-          {/* Checkout Error */}
+          {/* Checkout error */}
           {checkoutError && (
             <div className="mt-4 flex items-start gap-3 rounded-xl border border-orange-200 bg-orange-50 p-4 text-orange-700">
               <div className="text-lg">⚠️</div>
@@ -532,7 +605,7 @@ Terima kasih 🙌`;
             </div>
           )}
 
-          {/* Payment Method */}
+          {/* payment method */}
           <div className="mt-5">
             <label className="text-sm font-medium text-gray-700">
               Payment Method
@@ -562,7 +635,7 @@ Terima kasih 🙌`;
             </h2>
           </div>
 
-          {/* Checkout Button */}
+          {/* checkout button */}
           <button
             type="button"
             onClick={checkout}
@@ -578,7 +651,99 @@ Terima kasih 🙌`;
         </div>
       </div>
 
-      {/* Transaction Detail Modal */}
+      {/* Size selection model */}
+      {openSizeModal && selectedProduct && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            {/* Modal Header */}
+            <div className="mb-5">
+              <h2 className="text-xl font-bold text-gray-800">Select Size</h2>
+
+              <p className="mt-1 text-sm text-gray-500">
+                {selectedProduct.product_name}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              {selectedProduct.sizes.map((size) => {
+                const isSelected = selectedSize?.id === size.id;
+
+                return (
+                  <button
+                    key={size.id}
+                    type="button"
+                    onClick={() => setSelectedSize(size)}
+                    className={`flex w-full items-center justify-between rounded-xl border-2 p-4 text-left transition cursor-pointer ${
+                      isSelected
+                        ? "border-orange-500 bg-orange-50"
+                        : "border-gray-200 hover:border-orange-300"
+                    }`}
+                  >
+                    <div>
+                      <p
+                        className={`font-semibold ${
+                          isSelected ? "text-orange-600" : "text-gray-800"
+                        }`}
+                      >
+                        {size.size}
+                      </p>
+
+                      <p className="mt-1 text-sm text-gray-500">
+                        $
+                        {Number(size.price).toLocaleString("en-US", {
+                          minimumFractionDigits: 2,
+                          maximumFractionDigits: 2,
+                        })}
+                      </p>
+                    </div>
+
+                    {/* Radio Indicator */}
+                    <div
+                      className={`flex h-5 w-5 items-center justify-center rounded-full border-2 ${
+                        isSelected ? "border-orange-500" : "border-gray-300"
+                      }`}
+                    >
+                      {isSelected && (
+                        <div className="h-2.5 w-2.5 rounded-full bg-orange-500" />
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={closeSizeModal}
+                className="w-full rounded-xl border border-gray-300 py-3 font-medium text-gray-700 transition cursor-pointer hover:bg-gray-100"
+              >
+                {" "}
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                disabled={!selectedSize}
+                onClick={() => {
+                  if (selectedProduct && selectedSize) {
+                    addToCart(selectedProduct, selectedSize);
+                  }
+                }}
+                className={`w-full rounded-xl py-3 font-medium text-white transition ${
+                  !selectedSize
+                    ? "cursor-not-allowed bg-gray-300"
+                    : "cursor-pointer bg-orange-500 hover:bg-orange-600"
+                }`}
+              >
+                {" "}
+                Add to Cart
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <MenuDetailModal
         open={openDetail}
         setOpen={setOpenDetail}
