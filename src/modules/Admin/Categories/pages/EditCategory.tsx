@@ -12,7 +12,7 @@ export default function EditCategory() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [category, setCategory] = useState<Category>({
+  const [_category, setCategory] = useState<Category>({
     id: 0,
     category_name: "",
   });
