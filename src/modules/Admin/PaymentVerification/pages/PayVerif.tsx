@@ -52,7 +52,7 @@ export default function PaymentVerificationPage() {
     try {
       const res = await axios({
         method: "GET",
-        url: "http://127.0.0.1:8000/api/transactions",
+        url: "https://backend-iconic-resto.onrender.com/api/transactions",
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -96,7 +96,7 @@ export default function PaymentVerificationPage() {
     try {
       await axios({
         method: "POST",
-        url: `http://127.0.0.1:8000/api/payment-verifications/${id}`,
+        url: `https://backend-iconic-resto.onrender.com/api/payment-verifications/${id}`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -118,7 +118,7 @@ export default function PaymentVerificationPage() {
     try {
       const res = await axios({
         method: "GET",
-        url: `http://127.0.0.1:8000/api/transactions/${transactionId}/details`,
+        url: `https://backend-iconic-resto.onrender.com/api/transactions/${transactionId}/details`,
         headers: {
           Authorization: `Bearer ${token}`,
         },

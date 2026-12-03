@@ -31,7 +31,7 @@ export default function App() {
     try {
       const response = await axios({
         method: "POST",
-        url: "http://127.0.0.1:8000/api/auth/login",
+        url: "https://backend-iconic-resto.onrender.com/api/auth/login",
         data: form,
       });
       const { token, user } = response.data.data;

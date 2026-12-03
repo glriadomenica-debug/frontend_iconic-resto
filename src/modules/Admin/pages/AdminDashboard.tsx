@@ -53,7 +53,7 @@ export default function AdminDashboard() {
 
       const res = await axios({
         method: "GET",
-        url: "http://127.0.0.1:8000/api/transactions/analytics",
+        url: "https://backend-iconic-resto.onrender.com/api/transactions/analytics",
         headers: {
           Authorization: `Bearer ${token}`,
         },

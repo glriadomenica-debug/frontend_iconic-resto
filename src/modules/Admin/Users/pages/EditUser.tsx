@@ -48,7 +48,7 @@ export default function EditUser() {
       setLoading(true);
 
       const response = await axios.get(
-        `http://127.0.0.1:8000/api/users/${id}`,
+        `https://backend-iconic-resto.onrender.com/api/users/${id}`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -120,7 +120,7 @@ export default function EditUser() {
       }
 
       const response = await axios.put(
-        `http://127.0.0.1:8000/api/users/${id}`,
+        `https://backend-iconic-resto.onrender.com/api/users/${id}`,
         data,
         {
           headers: {

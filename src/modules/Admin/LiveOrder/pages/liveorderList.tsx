@@ -43,7 +43,7 @@ export default function LiveOrder() {
   //Fetch Kitchen orders
   const fetchOrders = async () => {
     try {
-      const res = await axios.get("http://127.0.0.1:8000/api/kitchen/orders", {
+      const res = await axios.get("https://backend-iconic-resto.onrender.com/api/kitchen/orders", {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -85,7 +85,7 @@ export default function LiveOrder() {
   const acceptOrder = async (id: number) => {
     try {
       await axios.put(
-        `http://127.0.0.1:8000/api/transactions/${id}`,
+        `https://backend-iconic-resto.onrender.com/api/transactions/${id}`,
         {
           kitchen_status: "cooking",
         },
@@ -106,7 +106,7 @@ export default function LiveOrder() {
   const finishOrder = async (id: number) => {
     try {
       await axios.put(
-        `http://127.0.0.1:8000/api/transactions/${id}`,
+        `https://backend-iconic-resto.onrender.com/api/transactions/${id}`,
         {
           kitchen_status: "ready",
         },

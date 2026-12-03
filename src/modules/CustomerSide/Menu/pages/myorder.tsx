@@ -57,7 +57,7 @@ export default function MyOrdersPage() {
       }
 
       const res = await axios.get(
-        `http://127.0.0.1:8000/api/my-orders/${token}`,
+        `https://backend-iconic-resto.onrender.com/api/my-orders/${token}`,
       );
 
       setOrders(res.data.data ?? []);

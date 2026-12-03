@@ -48,7 +48,7 @@ export default function ListUsers() {
     try {
       setLoading(true);
 
-      const response = await axios.get("http://127.0.0.1:8000/api/users", {
+      const response = await axios.get("https://backend-iconic-resto.onrender.com/api/users", {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -115,7 +115,7 @@ export default function ListUsers() {
       setSaveLoading(true);
 
       const response = await axios.post(
-        "http://127.0.0.1:8000/api/users",
+        "https://backend-iconic-resto.onrender.com/api/users",
         formUser,
         {
           headers: {
@@ -162,7 +162,7 @@ export default function ListUsers() {
     try {
       setDeleteLoading(true);
 
-      await axios.delete(`http://127.0.0.1:8000/api/users/${selectedUser.id}`, {
+      await axios.delete(`https://backend-iconic-resto.onrender.com/api/users/${selectedUser.id}`, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },

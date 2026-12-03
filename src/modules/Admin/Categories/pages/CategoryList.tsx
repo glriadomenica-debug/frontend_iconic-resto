@@ -34,7 +34,7 @@ export default function ListCategory() {
       setLoading(true);
 
       const res = await axios.get(
-        `http://127.0.0.1:8000/api/categories?page=${currentPage}`,
+        `https://backend-iconic-resto.onrender.com/api/categories?page=${currentPage}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -89,7 +89,7 @@ export default function ListCategory() {
       setSaveLoading(true);
 
       await axios.post(
-        "http://127.0.0.1:8000/api/categories",
+        "https://backend-iconic-resto.onrender.com/api/categories",
         {
           category_name: formCategory.category_name.trim(),
         },
@@ -140,7 +140,7 @@ export default function ListCategory() {
       setDeleteLoading(true);
 
       await axios.delete(
-        `http://127.0.0.1:8000/api/categories/${selectedCategory.id}`,
+        `https://backend-iconic-resto.onrender.com/api/categories/${selectedCategory.id}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

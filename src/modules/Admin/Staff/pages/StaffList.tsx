@@ -45,7 +45,7 @@ export default function ListStaff() {
       setLoading(true);
 
       const res = await axios.get(
-        `http://127.0.0.1:8000/api/staff?page=${currentPage}`,
+        `https://backend-iconic-resto.onrender.com/api/staff?page=${currentPage}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -105,7 +105,7 @@ export default function ListStaff() {
     try {
       setSaveLoading(true);
 
-      await axios.post("http://127.0.0.1:8000/api/staff", formStaff, {
+      await axios.post("https://backend-iconic-resto.onrender.com/api/staff", formStaff, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -148,7 +148,7 @@ export default function ListStaff() {
       setDeleteLoading(true);
 
       await axios.delete(
-        `http://127.0.0.1:8000/api/staff/${selectedStaff.id}`,
+        `https://backend-iconic-resto.onrender.com/api/staff/${selectedStaff.id}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

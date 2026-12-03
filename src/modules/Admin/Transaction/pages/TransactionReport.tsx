@@ -133,7 +133,7 @@ export default function TransactionReport() {
 
       const res = await axios({
         method: "GET",
-        url: "http://127.0.0.1:8000/api/transactions/report",
+        url: "https://backend-iconic-resto.onrender.com/api/transactions/report",
         headers: {
           Authorization: `Bearer ${token}`,
         },

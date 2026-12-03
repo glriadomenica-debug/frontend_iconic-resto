@@ -64,7 +64,7 @@ export default function TransactionList() {
 
       const res = await axios({
         method: "GET",
-        url: `http://127.0.0.1:8000/api/transactions?page=${pageNumber}`,
+        url: `https://backend-iconic-resto.onrender.com/api/transactions?page=${pageNumber}`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -87,7 +87,7 @@ export default function TransactionList() {
     try {
       const res = await axios({
         method: "GET",
-        url: `http://127.0.0.1:8000/api/transactions/${id}`,
+        url: `https://backend-iconic-resto.onrender.com/api/transactions/${id}`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -118,7 +118,7 @@ export default function TransactionList() {
 
       await axios({
         method: "DELETE",
-        url: `http://127.0.0.1:8000/api/transactions/${deleteData.id}`,
+        url: `https://backend-iconic-resto.onrender.com/api/transactions/${deleteData.id}`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -143,7 +143,7 @@ export default function TransactionList() {
     try {
       await axios({
         method: "POST",
-        url: `http://127.0.0.1:8000/api/payment-verifications/${transaction.id}`,
+        url: `https://backend-iconic-resto.onrender.com/api/payment-verifications/${transaction.id}`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -177,7 +177,7 @@ export default function TransactionList() {
 
     try {
       await axios.put(
-        `http://127.0.0.1:8000/api/transactions/${editData.id}`,
+        `https://backend-iconic-resto.onrender.com/api/transactions/${editData.id}`,
         {
           customer_name: editData.customer_name,
         },

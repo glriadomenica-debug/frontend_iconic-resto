@@ -44,7 +44,7 @@
 //     try {
 //       const res = await axios({
 //         method: "GET",
-//         url: `http://127.0.0.1:8000/api/products?page=${currentPage}`,
+//         url: `https://backend-iconic-resto.onrender.com/api/products?page=${currentPage}`,
 //         headers: {
 //           Authorization: `Bearer ${localStorage.getItem("token")}`,
 //         },
@@ -62,7 +62,7 @@
 //     try {
 //       const response = await axios({
 //         method: "GET",
-//         url: "http://127.0.0.1:8000/api/categories",
+//         url: "https://backend-iconic-resto.onrender.com/api/categories",
 //         headers: {
 //           Authorization: `Bearer ${localStorage.getItem("token")}`,
 //         },
@@ -89,7 +89,7 @@
 //     try {
 //       await axios({
 //         method: "POST",
-//         url: "http://127.0.0.1:8000/api/products",
+//         url: "https://backend-iconic-resto.onrender.com/api/products",
 //         headers: {
 //           Authorization: `Bearer ${localStorage.getItem("token")}`,
 //         },
@@ -107,7 +107,7 @@
 //     try {
 //       await axios({
 //         method: "DELETE",
-//         url: `http://127.0.0.1:8000/api/products/${selectedId}`,
+//         url: `https://backend-iconic-resto.onrender.com/api/products/${selectedId}`,
 //         headers: {
 //           Authorization: `Bearer ${localStorage.getItem("token")}`,
 //         },
