@@ -130,7 +130,7 @@ npm run dev
 Create `.env` file:
 
 ```env
-VITE_API_URL=http://192.168.101.4:8000/api
+VITE_API_URL=https://backend-iconic-resto.onrender.com/api
 ```
 
 ---
@@ -144,7 +144,7 @@ Make sure backend Laravel API is running.
 Example API:
 
 ```txt
-http://192.168.101.4:8000/api
+https://backend-iconic-resto.onrender.com/api
 ```
 
 ---
