@@ -439,23 +439,23 @@ export default function TransactionReport() {
       },
     };
 
-    const subtitleStyle = {
-      font: {
-        bold: true,
-        sz: 11,
-        color: {
-          rgb: "374151",
-        },
-      },
-      fill: {
-        fgColor: {
-          rgb: "FFF7ED",
-        },
-      },
-      alignment: {
-        vertical: "center",
-      },
-    };
+    // const subtitleStyle = {
+    //   font: {
+    //     bold: true,
+    //     sz: 11,
+    //     color: {
+    //       rgb: "374151",
+    //     },
+    //   },
+    //   fill: {
+    //     fgColor: {
+    //       rgb: "FFF7ED",
+    //     },
+    //   },
+    //   alignment: {
+    //     vertical: "center",
+    //   },
+    // };
 
     const sectionStyle = {
       font: {

@@ -41,11 +41,11 @@ interface FormProduct {
   sizes: Record<SizeName, SizeForm>;
 }
 
-const initialSizes: Record<SizeName, SizeForm> = {
-  Small: { enabled: true, price: 0 },
-  Medium: { enabled: true, price: 0 },
-  Large: { enabled: true, price: 0 },
-};
+// const _initialSizes: Record<SizeName, SizeForm> = {
+//   Small: { enabled: true, price: 0 },
+//   Medium: { enabled: true, price: 0 },
+//   Large: { enabled: true, price: 0 },
+// };
 
 export default function ListProduct() {
   const [product, setProduct] = useState<Product[]>([]);
