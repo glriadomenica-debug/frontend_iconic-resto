@@ -82,12 +82,12 @@ export default function EditProduct() {
     return `${API_URL}/storage/${image}`;
   };
 
-  const formatCurrency = (value: number | string) => {
-    return `$${Number(value || 0).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-  };
+  // const formatCurrency = (value: number | string) => {
+  //   return `$${Number(value || 0).toLocaleString("en-US", {
+  //     minimumFractionDigits: 2,
+  //     maximumFractionDigits: 2,
+  //   })}`;
+  // };
 
   const handleChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
