@@ -3,7 +3,7 @@ import axios from "axios";
 import { FaCartPlus } from "react-icons/fa";
 import MenuDetailModal from "../../../../components/modals/CustomerSide/Menu/MenuDetailModal";
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://backend-iconic-resto.onrender.com";
 
 interface Category {
   id: number;

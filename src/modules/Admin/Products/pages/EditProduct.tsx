@@ -32,7 +32,7 @@ interface SizeForm {
 export default function EditProduct() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const API_URL = "http://127.0.0.1:8000";
+  const API_URL = "https://backend-iconic-resto.onrender.com";
   const [categories, setCategories] = useState<Category[]>([]);
   const [editProduct, setEditProduct] = useState<EditProduct>({
     id: 0,
