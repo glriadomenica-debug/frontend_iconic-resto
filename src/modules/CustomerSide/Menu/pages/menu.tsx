@@ -262,33 +262,17 @@ export default function MenuPage() {
 
       console.log("CHECKOUT PAYLOAD:", payload);
 
-      const res = await axios({
-        method: "POST",
-        url: `${API_URL}/api/transactions`,
 
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
+      const res = await axios.post(
+        `${API_URL}/api/transactions`,
+        payload
+      );
 
-        data: payload,
-      });
+      // The POST response already contains the created transaction
+      const transaction = res.data.data;
 
       setCart([]);
-
-      const id = res.data.data.id;
-
-      // Get transaction detail
-      const detail = await axios({
-        method: "GET",
-        url: `${API_URL}/api/transactions/${id}`,
-
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
-        },
-      });
-
-      setSelectedTransaction(detail.data.data);
-
+      setSelectedTransaction(transaction);
       setOpenDetail(true);
 
       // Self Payment direct to whatsapp
