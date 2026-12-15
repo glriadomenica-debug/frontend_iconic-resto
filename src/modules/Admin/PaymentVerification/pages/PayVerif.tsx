@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
-const API_URL =
-  (import.meta.env.VITE_API_URL ||
-    "https://backend-iconic-resto.onrender.com/api").replace(/\/+$/, "");
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://backend-iconic-resto.onrender.com/api"
+).replace(/\/+$/, "");
 
 interface TransactionDetail {
   id: number;
@@ -159,7 +160,7 @@ export default function PaymentVerificationPage() {
         return "Cooking";
 
       case "ready":
-        return "Ready";
+        return "Served";
 
       case "served":
         return "Served";
