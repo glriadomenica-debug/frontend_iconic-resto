@@ -298,6 +298,13 @@ export default function EditProduct() {
       const formData = new FormData();
       formData.append("category_id", String(formEditProduct.category_id));
       formData.append("product_name", formEditProduct.product_name.trim());
+      formData.append("price", String(selectedSizes[0][1].price));
+      formData.append(
+        "stock",
+        String(
+          selectedSizes.reduce((total, [, data]) => total + data.stock, 0),
+        ),
+      );
 
       let sizeIndex = 0;
 
