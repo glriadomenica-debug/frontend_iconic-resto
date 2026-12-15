@@ -4,6 +4,7 @@ import { FaCartPlus } from "react-icons/fa";
 import MenuDetailModal from "../../../../components/modals/CustomerSide/Menu/MenuDetailModal";
 
 const API_URL = "https://backend-iconic-resto.onrender.com";
+const ADMIN_WHATSAPP_PHONE = "628211695844";
 
 interface Category {
   id: number;
@@ -40,6 +41,7 @@ export default function MenuPage() {
   const [customerName, setCustomerName] = useState("");
   const [tableNumber, setTableNumber] = useState("");
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
+  const [whatsappUrl, setWhatsappUrl] = useState("");
   const [openDetail, setOpenDetail] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -237,11 +239,17 @@ export default function MenuPage() {
     }
 
     setCheckoutError("");
+    setWhatsappUrl("");
 
     if (!customerName || !tableNumber) {
       setCheckoutError("Please enter customer name and table number.");
       return;
     }
+
+    const whatsappWindow =
+      paymentMethod === "self_payment"
+        ? window.open("about:blank", "_blank")
+        : null;
 
     try {
       const payload = {
@@ -263,41 +271,59 @@ export default function MenuPage() {
       console.log("CHECKOUT PAYLOAD:", payload);
 
 
-      const res = await axios.post(
-        `${API_URL}/api/transactions`,
-        payload
-      );
+      const res = await axios.post(`${API_URL}/api/transactions`, payload);
 
       // The POST response already contains the created transaction
       const transaction = res.data.data;
+      const transactionDetails =
+        Array.isArray(transaction.transaction_details) &&
+        transaction.transaction_details.length > 0
+          ? transaction.transaction_details
+          : cart.map((item, index) => ({
+              id: index + 1,
+              qty: item.qty,
+              price: Number(item.selectedSize.price),
+              subtotal: Number(item.selectedSize.price) * item.qty,
+              product: { product_name: item.product_name },
+            }));
+      const completedTransaction = {
+        ...transaction,
+        transaction_details: transactionDetails,
+      };
 
-      setCart([]);
-      setSelectedTransaction(transaction);
-      setOpenDetail(true);
-
-      // Self Payment direct to whatsapp
       if (paymentMethod === "self_payment") {
-        const adminPhone = "628211695844";
-
-        const message = `Hello Admin, Saya ingin melakukan pembayaran self payment.
-        Nama Customer : ${customerName}
-        Nomor Meja : ${tableNumber}
-        Total Payment : $${total.toLocaleString("en-US", {
+        const orderItems = cart
+          .map(
+            (item) =>
+              `${item.qty} x ${item.product_name} (${item.selectedSize.size})`,
+          )
+          .join("\n");
+        const message = `Hello Admin, saya ingin melakukan pembayaran self payment.
+Nama Customer: ${customerName}
+Nomor Meja: ${tableNumber}
+${transaction.queue_number ? `Nomor Antrian: ${transaction.queue_number}\n` : ""}Pesanan:
+${orderItems}
+Total Pembayaran: $${Number(transaction.total_price ?? total).toLocaleString("en-US", {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
         })}
-        Mohon kirim nomor rekening pembayaran.
-        Terima kasih 🙌`;
+Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
+        const url = `https://wa.me/${ADMIN_WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
 
-        window.open(
-          `https://wa.me/${adminPhone}?text=${encodeURIComponent(message)}`,
-          "_blank",
-        );
+        setWhatsappUrl(url);
+        if (whatsappWindow) {
+          whatsappWindow.location.href = url;
+        }
       }
+
+      setCart([]);
+      setSelectedTransaction(completedTransaction);
+      setOpenDetail(true);
 
       setCustomerName("");
       setTableNumber("");
     } catch (err: any) {
+      whatsappWindow?.close();
       console.log("CHECKOUT ERROR:", err);
 
       const message =
@@ -732,6 +758,7 @@ export default function MenuPage() {
         open={openDetail}
         setOpen={setOpenDetail}
         data={selectedTransaction}
+        whatsappUrl={whatsappUrl}
       />
     </>
   );
