@@ -11,12 +11,12 @@ type SizeName = "Small" | "Medium" | "Large";
 interface SizeForm {
   enabled: boolean;
   price: number;
+  stock: number;
 }
 
 interface FormProduct {
   category_id: number;
   product_name: string;
-  stock: number;
   image: File | null;
   sizes: Record<SizeName, SizeForm>;
 }
@@ -149,23 +149,6 @@ export default function ProductModal({
             />
           </div>
 
-          {/* Stock */}
-          <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">
-              Stock
-            </label>
-
-            <input
-              type="number"
-              name="stock"
-              min="0"
-              value={formProduct.stock}
-              onChange={handleChange}
-              disabled={saving}
-              className="w-full rounded-xl border border-gray-300 px-4 py-2.5 outline-none focus:border-orange-500"
-            />
-          </div>
-
           {/* Image */}
           <div>
             <label className="mb-2 block text-sm font-medium text-gray-700">
@@ -194,7 +177,7 @@ export default function ProductModal({
           {/* Sizes */}
           <div>
             <label className="mb-3 block text-sm font-medium text-gray-700">
-              Sizes & Prices
+              Sizes, Prices & Stock
             </label>
 
             <div className="space-y-3">
@@ -213,15 +196,38 @@ export default function ProductModal({
 
                   <span className="w-20 text-sm font-medium">{size}</span>
 
-                  <input
-                    type="number"
-                    min="0"
-                    name={`${size.toLowerCase()}_price`}
-                    value={formProduct.sizes[size].price}
-                    onChange={handleChange}
-                    disabled={!formProduct.sizes[size].enabled || saving}
-                    className="flex-1 rounded-xl border border-gray-300 px-4 py-2 outline-none focus:border-orange-500"
-                  />
+                  <div className="grid flex-1 grid-cols-2 gap-2">
+                    <div>
+                      <label className="mb-1 block text-xs text-gray-500">
+                        Price
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        name={`${size.toLowerCase()}_price`}
+                        value={formProduct.sizes[size].price}
+                        onChange={handleChange}
+                        disabled={!formProduct.sizes[size].enabled || saving}
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-orange-500"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs text-gray-500">
+                        Stock
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        step="1"
+                        name={`${size.toLowerCase()}_stock`}
+                        value={formProduct.sizes[size].stock}
+                        onChange={handleChange}
+                        disabled={!formProduct.sizes[size].enabled || saving}
+                        className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-orange-500"
+                      />
+                    </div>
+                  </div>
                 </div>
               ))}
             </div>

@@ -15,6 +15,7 @@ interface ProductSize {
   id: number;
   size: "Small" | "Medium" | "Large" | string;
   price: number;
+  stock: number;
 }
 
 interface Product {
@@ -135,13 +136,16 @@ export default function MenuPage() {
 
   //open size selection
   const openSizeSelection = (product: Product) => {
-    if (!product.sizes || product.sizes.length === 0) {
+    const availableSizes = product.sizes.filter(
+      (size) => Number(size.stock || 0) > 0,
+    );
+
+    if (availableSizes.length === 0) {
       return;
     }
 
-    setSelectedProduct(product);
-    // Select first size by default
-    setSelectedSize(product.sizes[0]);
+    setSelectedProduct({ ...product, sizes: availableSizes });
+    setSelectedSize(availableSizes[0]);
     setOpenSizeModal(true);
   };
 
@@ -162,7 +166,7 @@ export default function MenuPage() {
       );
 
       if (exist) {
-        if (exist.qty >= product.stock) {
+        if (exist.qty >= size.stock) {
           alert("Stock limit reached!");
           return prev;
         }
@@ -194,8 +198,9 @@ export default function MenuPage() {
   // Change cart quantity
   const changeQty = (productId: number, sizeId: number, qty: number) => {
     const product = products.find((p) => p.id === productId);
+    const size = product?.sizes.find((item) => item.id === sizeId);
 
-    if (!product) return;
+    if (!product || !size) return;
 
     if (qty <= 0) {
       setCart((prev) =>
@@ -206,7 +211,7 @@ export default function MenuPage() {
       return;
     }
 
-    if (qty > product.stock) {
+    if (qty > size.stock) {
       alert("Stock not enough!");
       return;
     }
@@ -322,6 +327,7 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
 
       setCustomerName("");
       setTableNumber("");
+      await fetchProducts(currentPage, selectedCategory);
     } catch (err: any) {
       whatsappWindow?.close();
       console.log("CHECKOUT ERROR:", err);
@@ -400,30 +406,32 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
 
                     {/* Size prices */}
                     <div className="mt-1 space-y-0.5 text-xs">
-                      {p.sizes.map((size) => (
-                        <div
-                          key={size.id}
-                          className="flex items-center justify-between gap-2"
-                        >
-                          <span>{size.size}</span>
+                      {p.sizes
+                        .filter((size) => Number(size.stock || 0) > 0)
+                        .map((size) => (
+                          <div
+                            key={size.id}
+                            className="flex items-center justify-between gap-2"
+                          >
+                            <span>
+                              {size.size} ({size.stock} left)
+                            </span>
 
-                          <span className="font-medium">
-                            $
-                            {Number(size.price).toLocaleString("en-US", {
-                              minimumFractionDigits: 2,
-                              maximumFractionDigits: 2,
-                            })}
-                          </span>
-                        </div>
-                      ))}
+                            <span className="font-medium">
+                              $
+                              {Number(size.price).toLocaleString("en-US", {
+                                minimumFractionDigits: 2,
+                                maximumFractionDigits: 2,
+                              })}
+                            </span>
+                          </div>
+                        ))}
                     </div>
 
                     {/* Stock */}
-                    {p.stock > 0 ? (
-                      <p className="mt-1 text-xs opacity-80">
-                        {p.stock} available
-                      </p>
-                    ) : (
+                    {!p.sizes.some(
+                      (size) => Number(size.stock || 0) > 0,
+                    ) && (
                       <p className="mt-1 text-xs font-semibold text-red-300">
                         SOLD OUT
                       </p>
@@ -434,10 +442,10 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
                       type="button"
                       onClick={() => openSizeSelection(p)}
                       disabled={
-                        p.stock === 0 || !p.sizes || p.sizes.length === 0
+                        !p.sizes.some((size) => Number(size.stock || 0) > 0)
                       }
                       className={`mt-4 flex items-center justify-center rounded-xl py-2 transition ${
-                        p.stock === 0 || !p.sizes || p.sizes.length === 0
+                        !p.sizes.some((size) => Number(size.stock || 0) > 0)
                           ? "cursor-not-allowed bg-gray-400"
                           : "cursor-pointer bg-orange-500 hover:bg-orange-600"
                       }`}
@@ -704,6 +712,9 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
                           minimumFractionDigits: 2,
                           maximumFractionDigits: 2,
                         })}
+                      </p>
+                      <p className="mt-1 text-xs text-gray-500">
+                        {size.stock} available
                       </p>
                     </div>
 

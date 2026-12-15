@@ -12,6 +12,7 @@ interface ProductSize {
   id: number;
   size: "Small" | "Medium" | "Large";
   price: number | string;
+  stock: number;
 }
 
 interface EditProduct {
@@ -27,6 +28,7 @@ interface EditProduct {
 interface SizeForm {
   enabled: boolean;
   price: number;
+  stock: number;
 }
 
 export default function EditProduct() {
@@ -47,20 +49,22 @@ export default function EditProduct() {
   const [formEditProduct, setFormEditProduct] = useState({
     category_id: 0,
     product_name: "",
-    stock: 0,
     image: null as File | null,
     sizes: {
       Small: {
         enabled: false,
         price: 0,
+        stock: 0,
       },
       Medium: {
         enabled: false,
         price: 0,
+        stock: 0,
       },
       Large: {
         enabled: false,
         price: 0,
+        stock: 0,
       },
     } as Record<"Small" | "Medium" | "Large", SizeForm>,
   });
@@ -96,8 +100,7 @@ export default function EditProduct() {
 
     setFormEditProduct((prev) => ({
       ...prev,
-      [name]:
-        name === "category_id" || name === "stock" ? Number(value) : value,
+      [name]: name === "category_id" ? Number(value) : value,
     }));
   };
 
@@ -125,6 +128,22 @@ export default function EditProduct() {
         [size]: {
           ...prev.sizes[size],
           price: Number(value),
+        },
+      },
+    }));
+  };
+
+  const handleSizeStockChange = (
+    size: "Small" | "Medium" | "Large",
+    value: string,
+  ) => {
+    setFormEditProduct((prev) => ({
+      ...prev,
+      sizes: {
+        ...prev.sizes,
+        [size]: {
+          ...prev.sizes[size],
+          stock: Number(value),
         },
       },
     }));
@@ -173,14 +192,17 @@ export default function EditProduct() {
         Small: {
           enabled: false,
           price: 0,
+          stock: 0,
         },
         Medium: {
           enabled: false,
           price: 0,
+          stock: 0,
         },
         Large: {
           enabled: false,
           price: 0,
+          stock: 0,
         },
       };
 
@@ -194,6 +216,7 @@ export default function EditProduct() {
             sizes[item.size] = {
               enabled: true,
               price: Number(item.price || 0),
+              stock: Number(item.stock || 0),
             };
           }
         });
@@ -202,7 +225,6 @@ export default function EditProduct() {
       setFormEditProduct({
         category_id: data.category_id || 0,
         product_name: data.product_name || "",
-        stock: Number(data.stock || 0),
         image: null,
         sizes,
       });
@@ -250,11 +272,6 @@ export default function EditProduct() {
         return;
       }
 
-      if (formEditProduct.stock < 0) {
-        alert("Stock cannot be negative.");
-        return;
-      }
-
       const selectedSizes = Object.entries(formEditProduct.sizes).filter(
         ([, data]) => data.enabled,
       );
@@ -269,6 +286,11 @@ export default function EditProduct() {
           alert(`Please enter a valid price for ${size}.`);
           return;
         }
+
+        if (!Number.isInteger(data.stock) || data.stock < 0) {
+          alert(`Please enter a valid whole-number stock for ${size}.`);
+          return;
+        }
       }
 
       setSaving(true);
@@ -276,7 +298,6 @@ export default function EditProduct() {
       const formData = new FormData();
       formData.append("category_id", String(formEditProduct.category_id));
       formData.append("product_name", formEditProduct.product_name.trim());
-      formData.append("stock", String(formEditProduct.stock));
 
       let sizeIndex = 0;
 
@@ -284,6 +305,7 @@ export default function EditProduct() {
         formData.append(`sizes[${sizeIndex}][size]`, size);
 
         formData.append(`sizes[${sizeIndex}][price]`, String(data.price));
+        formData.append(`sizes[${sizeIndex}][stock]`, String(data.stock));
 
         sizeIndex++;
       });
@@ -391,7 +413,7 @@ export default function EditProduct() {
 
       <div className="mb-5">
         <label className="block text-sm font-semibold text-gray-700 mb-2">
-          Available Sizes & Prices
+          Available Sizes, Prices & Stock
         </label>
 
         <div className="space-y-3">
@@ -426,22 +448,44 @@ export default function EditProduct() {
                   </div>
 
                   {sizeData.enabled && (
-                    <div className="relative w-40">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-semibold">
-                        $
-                      </span>
-
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={sizeData.price || ""}
-                        onChange={(e) =>
-                          handleSizePriceChange(size, e.target.value)
-                        }
-                        className="w-full border border-gray-300 p-2.5 pl-8 rounded-lg outline-none focus:ring-2 focus:ring-orange-400"
-                        placeholder="0.00"
-                      />
+                    <div className="grid flex-1 grid-cols-2 gap-2">
+                      <div>
+                        <label className="mb-1 block text-xs text-gray-500">
+                          Price
+                        </label>
+                        <div className="relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 font-semibold">
+                            $
+                          </span>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={sizeData.price || ""}
+                            onChange={(e) =>
+                              handleSizePriceChange(size, e.target.value)
+                            }
+                            className="w-full border border-gray-300 p-2.5 pl-8 rounded-lg outline-none focus:ring-2 focus:ring-orange-400"
+                            placeholder="0.00"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs text-gray-500">
+                          Stock
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={sizeData.stock}
+                          onChange={(e) =>
+                            handleSizeStockChange(size, e.target.value)
+                          }
+                          className="w-full border border-gray-300 p-2.5 rounded-lg outline-none focus:ring-2 focus:ring-orange-400"
+                          placeholder="0"
+                        />
+                      </div>
                     </div>
                   )}
                 </div>
@@ -453,26 +497,6 @@ export default function EditProduct() {
         <p className="text-xs text-gray-500 mt-2">
           Only selected sizes will be available to customers.
         </p>
-      </div>
-
-      <div className="mb-5">
-        <label
-          htmlFor="stock"
-          className="block text-sm font-semibold text-gray-700 mb-2"
-        >
-          Stock
-        </label>
-
-        <input
-          type="number"
-          id="stock"
-          name="stock"
-          min="0"
-          className="w-full border border-gray-300 p-3 rounded-xl outline-none focus:ring-2 focus:ring-orange-400"
-          onChange={handleChange}
-          value={formEditProduct.stock}
-          placeholder="0"
-        />
       </div>
 
       <div className="mb-6">

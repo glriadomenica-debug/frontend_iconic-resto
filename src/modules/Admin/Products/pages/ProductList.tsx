@@ -14,6 +14,7 @@ interface ProductSize {
   id: number;
   size: "Small" | "Medium" | "Large";
   price: number;
+  stock: number;
 }
 
 interface Product {
@@ -31,12 +32,12 @@ type SizeName = "Small" | "Medium" | "Large";
 interface SizeForm {
   enabled: boolean;
   price: number;
+  stock: number;
 }
 
 interface FormProduct {
   category_id: number;
   product_name: string;
-  stock: number;
   image: File | null;
   sizes: Record<SizeName, SizeForm>;
 }
@@ -64,12 +65,11 @@ export default function ListProduct() {
   const [formProduct, setFormProduct] = useState<FormProduct>({
     category_id: 0,
     product_name: "",
-    stock: 0,
     image: null,
     sizes: {
-      Small: { enabled: true, price: 0 },
-      Medium: { enabled: true, price: 0 },
-      Large: { enabled: true, price: 0 },
+      Small: { enabled: true, price: 0, stock: 0 },
+      Medium: { enabled: true, price: 0, stock: 0 },
+      Large: { enabled: true, price: 0, stock: 0 },
     },
   });
 
@@ -141,43 +141,27 @@ export default function ListProduct() {
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
+    const sizeInputFields: Record<
+      string,
+      { size: SizeName; field: "price" | "stock" }
+    > = {
+      small_price: { size: "Small", field: "price" },
+      small_stock: { size: "Small", field: "stock" },
+      medium_price: { size: "Medium", field: "price" },
+      medium_stock: { size: "Medium", field: "stock" },
+      large_price: { size: "Large", field: "price" },
+      large_stock: { size: "Large", field: "stock" },
+    };
+    const sizeInput = sizeInputFields[name];
 
-    if (name === "small_price") {
+    if (sizeInput) {
       setFormProduct((prev) => ({
         ...prev,
         sizes: {
           ...prev.sizes,
-          Small: {
-            ...prev.sizes.Small,
-            price: Number(value),
-          },
-        },
-      }));
-      return;
-    }
-
-    if (name === "medium_price") {
-      setFormProduct((prev) => ({
-        ...prev,
-        sizes: {
-          ...prev.sizes,
-          Medium: {
-            ...prev.sizes.Medium,
-            price: Number(value),
-          },
-        },
-      }));
-      return;
-    }
-
-    if (name === "large_price") {
-      setFormProduct((prev) => ({
-        ...prev,
-        sizes: {
-          ...prev.sizes,
-          Large: {
-            ...prev.sizes.Large,
-            price: Number(value),
+          [sizeInput.size]: {
+            ...prev.sizes[sizeInput.size],
+            [sizeInput.field]: Number(value),
           },
         },
       }));
@@ -186,8 +170,7 @@ export default function ListProduct() {
 
     setFormProduct((prev) => ({
       ...prev,
-      [name]:
-        name === "category_id" || name === "stock" ? Number(value) : value,
+      [name]: name === "category_id" ? Number(value) : value,
     }));
   };
 
@@ -223,11 +206,6 @@ export default function ListProduct() {
         return;
       }
 
-      if (formProduct.stock < 0) {
-        alert("Stock cannot be negative.");
-        return;
-      }
-
       const selectedSizes = Object.entries(formProduct.sizes).filter(
         ([, data]) => data.enabled,
       );
@@ -242,16 +220,21 @@ export default function ListProduct() {
           alert(`Please enter a valid ${size} price.`);
           return;
         }
+
+        if (!Number.isInteger(data.stock) || data.stock < 0) {
+          alert(`Please enter a valid whole-number stock for ${size}.`);
+          return;
+        }
       }
       setSaving(true);
 
       const formData = new FormData();
       formData.append("category_id", String(formProduct.category_id));
       formData.append("product_name", formProduct.product_name.trim());
-      formData.append("stock", String(formProduct.stock));
       selectedSizes.forEach(([size, data], index) => {
         formData.append(`sizes[${index}][size]`, size);
         formData.append(`sizes[${index}][price]`, String(data.price));
+        formData.append(`sizes[${index}][stock]`, String(data.stock));
       });
 
       if (formProduct.image) {
@@ -267,20 +250,22 @@ export default function ListProduct() {
       setFormProduct({
         category_id: 0,
         product_name: "",
-        stock: 0,
         image: null,
         sizes: {
           Small: {
             enabled: true,
             price: 0,
+            stock: 0,
           },
           Medium: {
             enabled: true,
             price: 0,
+            stock: 0,
           },
           Large: {
             enabled: true,
             price: 0,
+            stock: 0,
           },
         },
       });
@@ -321,20 +306,22 @@ export default function ListProduct() {
     setFormProduct({
       category_id: 0,
       product_name: "",
-      stock: 0,
       image: null,
       sizes: {
         Small: {
           enabled: true,
           price: 0,
+          stock: 0,
         },
         Medium: {
           enabled: true,
           price: 0,
+          stock: 0,
         },
         Large: {
           enabled: true,
           price: 0,
+          stock: 0,
         },
       },
     });
@@ -433,8 +420,8 @@ export default function ListProduct() {
                 <th className="px-4 py-3">Image</th>
                 <th className="px-4 py-3">Product</th>
                 <th className="px-4 py-3">Category</th>
-                <th className="px-4 py-3">Stock</th>
-                <th className="px-4 py-3">Size</th>
+                <th className="px-4 py-3">Total Stock</th>
+                <th className="px-4 py-3">Size Stock</th>
                 <th className="px-4 py-3">Price</th>
                 <th className="px-4 py-3">Action</th>
               </tr>
@@ -482,13 +469,20 @@ export default function ListProduct() {
                     </td>
 
                     {/* Stock */}
-                    <td className="px-4 py-3 text-gray-600">{item.stock}</td>
+                    <td className="px-4 py-3 text-gray-600">
+                      {item.sizes.reduce(
+                        (total, size) => total + Number(size.stock || 0),
+                        0,
+                      )}
+                    </td>
 
                     {/* size */}
                     <td className="px-4 py-3">
                       <div className="space-y-1">
                         {item.sizes?.map((size) => (
-                          <div key={size.id}>{size.size}</div>
+                          <div key={size.id}>
+                            {size.size}: {size.stock} in stock
+                          </div>
                         ))}
                       </div>
                     </td>
