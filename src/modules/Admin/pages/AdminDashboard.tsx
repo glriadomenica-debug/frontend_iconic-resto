@@ -1,16 +1,21 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import {
+  Area,
+  AreaChart,
+  CartesianGrid,
   ResponsiveContainer,
-  BarChart,
-  Bar,
+  Tooltip,
   XAxis,
   YAxis,
-  Tooltip,
-  CartesianGrid,
-  LineChart,
-  Line,
 } from "recharts";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  CircleDollarSign,
+  ShoppingBag,
+  Sparkles,
+} from "lucide-react";
 
 interface TransactionDetail {
   product?: {
@@ -27,247 +32,396 @@ interface Transaction {
   transaction_details?: TransactionDetail[];
 }
 
-interface ProductChart {
-  name: string;
-  total: number;
-}
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  minimumFractionDigits: 2,
+});
 
-interface RevenueChart {
-  date: string;
-  revenue: number;
-}
+const compactCurrency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
 
 export default function AdminDashboard() {
-  const [_transactions, setTransactions] = useState<Transaction[]>([]);
-  const [topProducts, setTopProducts] = useState<ProductChart[]>([]);
-  const [revenueData, setRevenueData] = useState<RevenueChart[]>([]);
-  const [totalRevenue, setTotalRevenue] = useState<number>(0);
-  const [totalTransactions, setTotalTransactions] = useState<number>(0);
-  const [loading, setLoading] = useState<boolean>(true);
-
-  const token = localStorage.getItem("token");
-
-  const fetchAnalytics = async () => {
-    try {
-      setLoading(true);
-
-      const res = await axios({
-        method: "GET",
-        url: "https://backend-iconic-resto.onrender.com/api/transactions/analytics",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const fetchedTransactions: Transaction[] = res.data.data || [];
-
-      setTransactions(fetchedTransactions);
-
-      const total = fetchedTransactions.reduce(
-        (sum, transaction) => sum + Number(transaction.total_price || 0),
-        0,
-      );
-
-      setTotalRevenue(total);
-      setTotalTransactions(fetchedTransactions.length);
-
-      const productMap: Record<string, number> = {};
-
-      fetchedTransactions.forEach((transaction) => {
-        transaction.transaction_details?.forEach((detail) => {
-          const productName = detail.product?.product_name;
-
-          if (!productName) return;
-
-          const qty = Number(detail.qty || 0);
-
-          if (productMap[productName]) {
-            productMap[productName] += qty;
-          } else {
-            productMap[productName] = qty;
-          }
-        });
-      });
-
-      const formattedProducts = Object.keys(productMap)
-        .map((name) => ({
-          name,
-          total: productMap[name],
-        }))
-        .sort((a, b) => b.total - a.total)
-        .slice(0, 5);
-
-      setTopProducts(formattedProducts);
-
-      const revenueMap: Record<string, number> = {};
-
-      fetchedTransactions.forEach((transaction) => {
-        const date = new Date(transaction.created_at).toLocaleDateString(
-          "id-ID",
-        );
-
-        const amount = Number(transaction.total_price || 0);
-
-        if (revenueMap[date]) {
-          revenueMap[date] += amount;
-        } else {
-          revenueMap[date] = amount;
-        }
-      });
-
-      const formattedRevenue = Object.keys(revenueMap).map((date) => ({
-        date,
-        revenue: revenueMap[date],
-      }));
-
-      setRevenueData(formattedRevenue);
-    } catch (error) {
-      console.log("ERROR FETCH ANALYTICS :", error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [selectedMonth, setSelectedMonth] = useState("all");
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchAnalytics();
+    let active = true;
+
+    axios
+      .get(
+        "https://backend-iconic-resto.onrender.com/api/transactions/analytics",
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
+        },
+      )
+      .then((res) => {
+        if (!active) return;
+
+        setTransactions(res.data.data || []);
+      })
+      .catch((error) => {
+        console.error("Failed to fetch dashboard analytics:", error);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const formatDollar = (value: number) => {
-    return `$${Number(value).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    })}`;
-  };
+  const availableMonths = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          transactions.map((transaction) =>
+            new Date(transaction.created_at).toISOString().slice(0, 7),
+          ),
+        ),
+      ).sort((a, b) => b.localeCompare(a)),
+    [transactions],
+  );
+
+  const filteredTransactions = useMemo(
+    () =>
+      selectedMonth === "all"
+        ? transactions
+        : transactions.filter(
+            (transaction) =>
+              new Date(transaction.created_at).toISOString().slice(0, 7) ===
+              selectedMonth,
+          ),
+    [selectedMonth, transactions],
+  );
+
+  const totalRevenue = useMemo(
+    () =>
+      filteredTransactions.reduce(
+        (sum, transaction) => sum + Number(transaction.total_price || 0),
+        0,
+      ),
+    [filteredTransactions],
+  );
+
+  const topProducts = useMemo(() => {
+    const productMap: Record<string, number> = {};
+    filteredTransactions.forEach((transaction) => {
+      transaction.transaction_details?.forEach((detail) => {
+        const productName = detail.product?.product_name;
+        if (productName) {
+          productMap[productName] =
+            (productMap[productName] || 0) + Number(detail.qty || 0);
+        }
+      });
+    });
+
+    return Object.entries(productMap)
+      .map(([name, total]) => ({ name, total }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 5);
+  }, [filteredTransactions]);
+
+  const revenueData = useMemo(() => {
+    const revenueMap: Record<string, number> = {};
+    filteredTransactions.forEach((transaction) => {
+      const date = new Date(transaction.created_at).toISOString().slice(0, 10);
+      revenueMap[date] =
+        (revenueMap[date] || 0) + Number(transaction.total_price || 0);
+    });
+
+    return Object.entries(revenueMap)
+      .sort(([dateA], [dateB]) => dateA.localeCompare(dateB))
+      .map(([date, revenue]) => ({ date, revenue }));
+  }, [filteredTransactions]);
+
+  const totalTransactions = filteredTransactions.length;
+  const selectedPeriod =
+    selectedMonth === "all"
+      ? "all recorded transactions"
+      : new Date(`${selectedMonth}-01T00:00:00`).toLocaleDateString("en-US", {
+          month: "long",
+          year: "numeric",
+        });
+
+  const formatDate = (date: string) =>
+    new Date(`${date}T00:00:00`).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+    });
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gray-100">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-orange-500"></div>
-
-          <p className="text-lg font-semibold text-gray-700">
-            Loading analytics...
-          </p>
+      <div className="mx-auto max-w-7xl animate-pulse space-y-6">
+        <div className="h-36 rounded-3xl bg-orange-100" />
+        <div className="grid gap-5 md:grid-cols-2">
+          <div className="h-36 rounded-3xl bg-white" />
+          <div className="h-36 rounded-3xl bg-white" />
+        </div>
+        <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+          <div className="h-[390px] rounded-3xl bg-white" />
+          <div className="h-[390px] rounded-3xl bg-white" />
         </div>
       </div>
     );
   }
 
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
+  const mostOrdered = Math.max(...topProducts.map((item) => item.total), 1);
+
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
-      <div className="mx-auto max-w-7xl">
-        <div className="mb-8">
-          <h1 className="text-2xl font-semibold text-gray-800">
-            Dashboard Analytics
-          </h1>
+    <div className="mx-auto max-w-7xl space-y-6 pb-8">
+      <section className="relative isolate overflow-hidden rounded-3xl bg-[#28231f] px-6 py-7 text-white shadow-sm sm:px-9 sm:py-9">
+        <div className="absolute -right-12 -top-24 -z-10 h-72 w-72 rounded-full bg-orange-500/20 blur-3xl" />
+        <div className="absolute -bottom-28 right-1/4 -z-10 h-56 w-56 rounded-full bg-amber-400/10 blur-3xl" />
 
-          <p className="mt-1 text-gray-500">Restaurant sales analytics</p>
-        </div>
-
-        <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="rounded-2xl bg-white p-6 shadow-md">
-            <h2 className="text-sm text-gray-500">Total Revenue</h2>
-
-            <p className="mt-3 text-3xl font-bold text-green-600">
-              {formatDollar(totalRevenue)}
+        <div className="flex flex-col justify-between gap-8 sm:flex-row sm:items-end">
+          <div>
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium tracking-wide text-orange-200">
+              <Sparkles size={14} />
+              YOUR RESTAURANT, AT A GLANCE
+            </div>
+            <h1 className="max-w-xl text-3xl font-semibold tracking-tight sm:text-4xl">
+              Restaurant sales, at a glance.
+            </h1>
+            <p className="mt-3 max-w-lg text-sm leading-6 text-stone-300 sm:text-base">
+              Review revenue, orders and popular dishes in one place.
             </p>
-
-            <p className="mt-1 text-sm text-gray-400">From paid transactions</p>
           </div>
 
-          <div className="rounded-2xl bg-white p-6 shadow-md">
-            <h2 className="text-sm text-gray-500">Total Transactions</h2>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400">
+                Reporting period
+              </span>
+              <select
+                value={selectedMonth}
+                onChange={(event) => setSelectedMonth(event.target.value)}
+                className="min-w-40 rounded-xl border border-white/10 bg-[#38312b] px-3 py-2.5 text-sm text-white outline-none transition focus:border-orange-400"
+              >
+                <option value="all">All time</option>
+                {availableMonths.map((month) => (
+                  <option key={month} value={month}>
+                    {new Date(`${month}-01T00:00:00`).toLocaleDateString(
+                      "en-US",
+                      { month: "long", year: "numeric" },
+                    )}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-            <p className="mt-3 text-3xl font-bold text-blue-600">
-              {totalTransactions}
+            <div className="inline-flex w-fit items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-stone-200">
+              <CalendarDays size={17} className="text-orange-300" />
+              <span>{today}</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="grid gap-5 md:grid-cols-2">
+        <article className="group rounded-3xl border border-orange-100 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-7">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-stone-500">Total revenue</p>
+              <p className="mt-3 text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl">
+                {currency.format(totalRevenue)}
+              </p>
+            </div>
+            <span className="rounded-2xl bg-orange-50 p-3 text-orange-600">
+              <CircleDollarSign size={23} strokeWidth={1.8} />
+            </span>
+          </div>
+          <div className="mt-6 flex items-center gap-2 border-t border-stone-100 pt-4 text-xs text-stone-500">
+            <span className="rounded-full bg-emerald-50 p-1 text-emerald-600">
+              <ArrowUpRight size={14} />
+            </span>
+            Revenue from {selectedPeriod}
+          </div>
+        </article>
+
+        <article className="group rounded-3xl border border-orange-100 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-7">
+          <div className="flex items-start justify-between">
+            <div>
+              <p className="text-sm font-medium text-stone-500">
+                Total transactions
+              </p>
+              <p className="mt-3 text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl">
+                {totalTransactions.toLocaleString("en-US")}
+              </p>
+            </div>
+            <span className="rounded-2xl bg-amber-50 p-3 text-amber-700">
+              <ShoppingBag size={23} strokeWidth={1.8} />
+            </span>
+          </div>
+          <div className="mt-6 flex items-center gap-2 border-t border-stone-100 pt-4 text-xs text-stone-500">
+            <span className="rounded-full bg-orange-50 p-1 text-orange-600">
+              <ShoppingBag size={14} />
+            </span>
+            Transactions in {selectedPeriod}
+          </div>
+        </article>
+      </section>
+
+      <section className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+        <article className="min-w-0 rounded-3xl border border-orange-100 bg-white p-5 shadow-sm sm:p-7">
+          <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-600">
+                The big picture
+              </p>
+              <h2 className="mt-1 text-xl font-semibold text-stone-900">
+                Revenue over time
+              </h2>
+            </div>
+            <span className="rounded-full bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-500">
+              {selectedMonth === "all" ? "Daily totals" : selectedPeriod}
+            </span>
+          </div>
+
+          {revenueData.length > 0 ? (
+            <ResponsiveContainer width="100%" height={290}>
+              <AreaChart
+                data={revenueData}
+                margin={{ top: 8, right: 8, left: 0, bottom: 0 }}
+              >
+                <defs>
+                  <linearGradient id="revenueFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#f97316" stopOpacity={0.24} />
+                    <stop
+                      offset="100%"
+                      stopColor="#f97316"
+                      stopOpacity={0.01}
+                    />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid
+                  vertical={false}
+                  stroke="#f1eee9"
+                  strokeDasharray="4 5"
+                />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={formatDate}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "#a8a29e", fontSize: 11 }}
+                  dy={10}
+                  minTickGap={24}
+                />
+                <YAxis
+                  tickFormatter={(value: number) => compactCurrency.format(value)}
+                  tickLine={false}
+                  axisLine={false}
+                  tick={{ fill: "#a8a29e", fontSize: 11 }}
+                  width={62}
+                />
+                <Tooltip
+                  labelFormatter={(label) => formatDate(String(label))}
+                  formatter={(value) => [currency.format(Number(value)), "Revenue"]}
+                  contentStyle={{
+                    border: "1px solid #f1eee9",
+                    borderRadius: "14px",
+                    boxShadow: "0 8px 24px rgba(41, 37, 36, 0.08)",
+                  }}
+                />
+                <Area
+                  type="monotone"
+                  dataKey="revenue"
+                  stroke="#ea580c"
+                  strokeWidth={3}
+                  fill="url(#revenueFill)"
+                  activeDot={{ r: 5, fill: "#ea580c", stroke: "#fff", strokeWidth: 3 }}
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex h-[290px] flex-col items-center justify-center rounded-2xl bg-orange-50/60 text-center">
+              <span className="mb-3 rounded-2xl bg-white p-3 text-orange-500 shadow-sm">
+                <CircleDollarSign size={23} />
+              </span>
+              <p className="font-medium text-stone-700">No revenue to chart yet</p>
+              <p className="mt-1 text-sm text-stone-500">
+                Transaction activity will appear here.
+              </p>
+            </div>
+          )}
+        </article>
+
+        <article className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm sm:p-7">
+          <div className="mb-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-600">
+              Customer favorites
             </p>
-
-            <p className="mt-1 text-sm text-gray-400">Paid transactions</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <div className="rounded-2xl bg-white p-6 shadow-md">
-            <h2 className="mb-5 text-xl font-semibold text-gray-800">
-              Most Ordered Products
+            <h2 className="mt-1 text-xl font-semibold text-stone-900">
+              Most ordered
             </h2>
-
-            {topProducts.length > 0 ? (
-              <ResponsiveContainer width="100%" height={320}>
-                <BarChart
-                  data={topProducts}
-                  margin={{
-                    top: 10,
-                    right: 20,
-                    left: 0,
-                    bottom: 60,
-                  }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" />
-
-                  <XAxis
-                    dataKey="name"
-                    angle={-20}
-                    textAnchor="end"
-                    interval={0}
-                    height={60}
-                  />
-
-                  <YAxis />
-
-                  <Tooltip />
-
-                  <Bar dataKey="total" fill="#f97316" radius={[10, 10, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-[320px] items-center justify-center text-gray-400">
-                No product analytics found
-              </div>
-            )}
+            <p className="mt-1 text-sm text-stone-500">
+              Top dishes by quantity sold
+            </p>
           </div>
 
-          <div className="rounded-2xl bg-white p-6 shadow-md">
-            <h2 className="mb-5 text-xl font-semibold text-gray-800">
-              Revenue Analytics
-            </h2>
-
-            {revenueData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={320}>
-                <LineChart
-                  data={revenueData}
-                  margin={{
-                    top: 10,
-                    right: 20,
-                    left: 10,
-                    bottom: 10,
-                  }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" />
-
-                  <XAxis dataKey="date" />
-
-                  <YAxis />
-
-                  <Tooltip formatter={(value) => formatDollar(Number(value))} />
-
-                  <Line
-                    type="monotone"
-                    dataKey="revenue"
-                    stroke="#16a34a"
-                    strokeWidth={4}
-                    dot={{ r: 4 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-[320px] items-center justify-center text-gray-400">
-                No revenue analytics found
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+          {topProducts.length > 0 ? (
+            <ol className="space-y-5">
+              {topProducts.map((product, index) => (
+                <li key={product.name}>
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-semibold ${
+                          index === 0
+                            ? "bg-orange-500 text-white"
+                            : "bg-orange-50 text-orange-700"
+                        }`}
+                      >
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="truncate text-sm font-medium text-stone-800">
+                        {product.name}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-sm font-semibold text-stone-700">
+                      {product.total.toLocaleString("en-US")}
+                    </span>
+                  </div>
+                  <div className="ml-11 h-2 overflow-hidden rounded-full bg-orange-50">
+                    <div
+                      className={`h-full rounded-full ${
+                        index === 0 ? "bg-orange-500" : "bg-orange-300"
+                      }`}
+                      style={{
+                        width: `${Math.max((product.total / mostOrdered) * 100, 4)}%`,
+                      }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <div className="flex h-[290px] flex-col items-center justify-center rounded-2xl bg-orange-50/60 text-center">
+              <span className="mb-3 rounded-2xl bg-white p-3 text-orange-500 shadow-sm">
+                <ShoppingBag size={23} />
+              </span>
+              <p className="font-medium text-stone-700">No dishes to rank yet</p>
+              <p className="mt-1 text-sm text-stone-500">
+                Your bestsellers will show up here.
+              </p>
+            </div>
+          )}
+        </article>
+      </section>
     </div>
   );
 }
