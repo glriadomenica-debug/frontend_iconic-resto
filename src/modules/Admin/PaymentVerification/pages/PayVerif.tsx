@@ -1,6 +1,10 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 
+const API_URL =
+  (import.meta.env.VITE_API_URL ||
+    "https://backend-iconic-resto.onrender.com/api").replace(/\/+$/, "");
+
 interface TransactionDetail {
   id: number;
   qty: number;
@@ -52,7 +56,7 @@ export default function PaymentVerificationPage() {
     try {
       const res = await axios({
         method: "GET",
-        url: "https://backend-iconic-resto.onrender.com/api/transactions",
+        url: `${API_URL}/transactions`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -96,15 +100,13 @@ export default function PaymentVerificationPage() {
     try {
       await axios({
         method: "POST",
-        url: `https://backend-iconic-resto.onrender.com/api/payment-verifications/${id}`,
+        url: `${API_URL}/payment-verifications/${id}`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
         data: {
           payment_method: paymentMethod,
           verified_by: user.id,
-          created_by: user.id,
-          updated_by: user.id,
         },
       });
 
@@ -118,7 +120,7 @@ export default function PaymentVerificationPage() {
     try {
       const res = await axios({
         method: "GET",
-        url: `https://backend-iconic-resto.onrender.com/api/transactions/${transactionId}/details`,
+        url: `${API_URL}/transactions/${transactionId}/details`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
