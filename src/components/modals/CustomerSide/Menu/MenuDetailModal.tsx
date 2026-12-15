@@ -13,6 +13,7 @@ interface TransactionDetail {
 interface MenuDetailModalProps {
   open: boolean;
   setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  whatsappUrl?: string;
   data: {
     id: number;
     queue_number: number | null;
@@ -32,6 +33,7 @@ export default function MenuDetailModal({
   open,
   setOpen,
   data,
+  whatsappUrl,
 }: MenuDetailModalProps) {
   if (!open || !data) return null;
 
@@ -255,6 +257,16 @@ export default function MenuDetailModal({
         </div>
 
         <div className="border-t border-gray-100 bg-gray-50 px-6 py-4">
+          {data.payment_method === "self_payment" && whatsappUrl && (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mb-3 block w-full rounded-lg bg-green-600 px-5 py-2.5 text-center text-sm font-medium text-white transition hover:bg-green-700"
+            >
+              Open WhatsApp to request bank details
+            </a>
+          )}
           <button
             type="button"
             onClick={handleClose}
