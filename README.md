@@ -127,7 +127,15 @@ npm run dev
 
 ## 🔐 Environment Setup
 
-Create `.env` file:
+Create a local `.env.local` file (ignored by Git) to use your local Laravel API:
+
+```env
+VITE_API_URL=http://127.0.0.1:8000/api
+```
+
+Start the Laravel backend locally and make sure its configured database is reachable. Restart the Vite dev server after changing the environment file.
+
+For the deployed frontend, set `VITE_API_URL` in the hosting provider's build environment to:
 
 ```env
 VITE_API_URL=https://backend-iconic-resto.onrender.com/api
