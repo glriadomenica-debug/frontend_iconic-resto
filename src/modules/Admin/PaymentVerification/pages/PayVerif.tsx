@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 
 const API_URL = (
@@ -36,6 +36,10 @@ export default function PaymentVerificationPage() {
   const [filterDate, setFilterDate] = useState(
     new Date().toISOString().split("T")[0],
   );
+  const [verifyingIds, setVerifyingIds] = useState<Set<number>>(
+    () => new Set(),
+  );
+  const fetchInFlight = useRef(false);
 
   // MODAL
   const [openModal, setOpenModal] = useState(false);
@@ -53,7 +57,10 @@ export default function PaymentVerificationPage() {
     })}`;
   };
 
-  const fetchTransactions = async () => {
+  const fetchTransactions = useCallback(async () => {
+    if (fetchInFlight.current) return;
+
+    fetchInFlight.current = true;
     try {
       const res = await axios({
         method: "GET",
@@ -69,13 +76,34 @@ export default function PaymentVerificationPage() {
 
       setTransactions(filtered);
     } catch (error) {
-      console.log(error);
+      console.error("Failed to refresh payment transactions:", error);
+    } finally {
+      fetchInFlight.current = false;
     }
-  };
+  }, [token]);
 
   useEffect(() => {
-    fetchTransactions();
-  }, []);
+    const initialFetchId = window.setTimeout(() => {
+      void fetchTransactions();
+    }, 0);
+
+    const refreshVisiblePage = () => {
+      if (document.visibilityState === "visible") {
+        void fetchTransactions();
+      }
+    };
+
+    const intervalId = window.setInterval(refreshVisiblePage, 5000);
+    document.addEventListener("visibilitychange", refreshVisiblePage);
+    window.addEventListener("focus", refreshVisiblePage);
+
+    return () => {
+      window.clearTimeout(initialFetchId);
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", refreshVisiblePage);
+      window.removeEventListener("focus", refreshVisiblePage);
+    };
+  }, [fetchTransactions]);
 
   const filteredTransactions = transactions.filter((item) => {
     const transactionDate = new Date(item.created_at).toLocaleDateString(
@@ -98,6 +126,9 @@ export default function PaymentVerificationPage() {
   });
 
   const verifyPayment = async (id: number, paymentMethod: string) => {
+    if (verifyingIds.has(id)) return;
+    setVerifyingIds((current) => new Set(current).add(id));
+
     try {
       await axios({
         method: "POST",
@@ -110,10 +141,23 @@ export default function PaymentVerificationPage() {
           verified_by: user.id,
         },
       });
-
-      await fetchTransactions();
     } catch (error) {
-      console.log(error);
+      console.error("Failed to verify payment:", error);
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message
+        : null;
+      alert(
+        typeof message === "string"
+          ? message
+          : "Unable to verify payment. The transaction list will be refreshed.",
+      );
+    } finally {
+      setVerifyingIds((current) => {
+        const next = new Set(current);
+        next.delete(id);
+        return next;
+      });
+      await fetchTransactions();
     }
   };
 
@@ -202,7 +246,9 @@ export default function PaymentVerificationPage() {
           Payment Verification
         </h1>
 
-        <p className="text-gray-500">Verify customer payments</p>
+        <p className="text-gray-500">
+          Verify customer payments · Updates every 5 seconds
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -298,10 +344,12 @@ export default function PaymentVerificationPage() {
 
               {t.payment_status !== "paid" ? (
                 <button
+                  type="button"
                   onClick={() => verifyPayment(t.id, t.payment_method)}
-                  className="w-full mt-3 bg-green-500 hover:bg-green-600 text-white py-3 rounded-xl transition cursor-pointer"
+                  disabled={verifyingIds.has(t.id)}
+                  className="w-full mt-3 bg-green-500 hover:bg-green-600 disabled:bg-gray-400 text-white py-3 rounded-xl transition cursor-pointer disabled:cursor-not-allowed"
                 >
-                  Verify Payment
+                  {verifyingIds.has(t.id) ? "Verifying..." : "Verify Payment"}
                 </button>
               ) : (
                 <button
