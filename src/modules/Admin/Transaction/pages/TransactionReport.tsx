@@ -42,6 +42,44 @@ interface ProductSale {
   revenue: number;
 }
 
+const toDateInputValue = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const getCurrentWeekDateRange = () => {
+  const today = new Date();
+  const start = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() - today.getDay(),
+  );
+  const end = new Date(
+    start.getFullYear(),
+    start.getMonth(),
+    start.getDate() + 6,
+  );
+
+  return {
+    startDate: toDateInputValue(start),
+    endDate: toDateInputValue(end),
+  };
+};
+
+const formatDateLabel = (value: string) => {
+  if (!value) return "";
+
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString("en-US", {
+    month: "short",
+    day: "2-digit",
+    year: "numeric",
+  });
+};
+
 export default function TransactionReport() {
   const token = localStorage.getItem("token");
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -49,6 +87,9 @@ export default function TransactionReport() {
   const [filterType, setFilterType] = useState<FilterType>("monthly");
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+  const [weeklyDateRange, setWeeklyDateRange] = useState(
+    getCurrentWeekDateRange,
+  );
   const [exportOpen, setExportOpen] = useState(false);
 
   const formatCurrency = (value: number) => {
@@ -177,27 +218,21 @@ export default function TransactionReport() {
     }
 
     if (filterType === "weekly") {
-      const now = new Date();
+      const { startDate, endDate } = weeklyDateRange;
 
-      const startOfWeek = new Date(now);
-      const day = startOfWeek.getDay();
-
-      startOfWeek.setDate(startOfWeek.getDate() - day);
-      startOfWeek.setHours(0, 0, 0, 0);
-
-      const endOfWeek = new Date(startOfWeek);
-      endOfWeek.setDate(startOfWeek.getDate() + 6);
-      endOfWeek.setHours(23, 59, 59, 999);
+      if (!startDate || !endDate || startDate > endDate) {
+        return [];
+      }
 
       result = result.filter((item) => {
-        const date = new Date(item.created_at);
+        const date = getDateOnly(item.created_at);
 
-        return date >= startOfWeek && date <= endOfWeek;
+        return date >= startDate && date <= endDate;
       });
     }
 
     return result;
-  }, [transactions, filterType, selectedMonth, selectedYear]);
+  }, [transactions, filterType, selectedMonth, selectedYear, weeklyDateRange]);
 
   const paidTransactions = useMemo(() => {
     return filteredTransactions.filter(
@@ -270,11 +305,15 @@ export default function TransactionReport() {
     }
 
     if (filterType === "weekly") {
-      return "Current Week";
+      if (!weeklyDateRange.startDate || !weeklyDateRange.endDate) {
+        return "Select a date range";
+      }
+
+      return `${formatDateLabel(weeklyDateRange.startDate)} - ${formatDateLabel(weeklyDateRange.endDate)}`;
     }
 
     return "All Transactions";
-  }, [filterType, selectedMonth, selectedYear]);
+  }, [filterType, selectedMonth, selectedYear, weeklyDateRange]);
 
   const exportCSV = () => {
     if (filteredTransactions.length === 0) {
@@ -944,7 +983,7 @@ export default function TransactionReport() {
     doc.setFontSize(9);
     doc.setTextColor(55, 65, 81);
     doc.text("REPORT PERIOD", 14, 44);
-    doc.text("GENERATED", pageWidth - 14, 44, {
+    doc.text("DATE", pageWidth - 14, 44, {
       align: "right",
     });
 
@@ -1351,7 +1390,7 @@ export default function TransactionReport() {
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-800">
-            Transaction Report
+            Report
           </h1>
 
           <p className="text-sm text-gray-500 mt-1">
@@ -1471,6 +1510,62 @@ export default function TransactionReport() {
                   ))}
                 </select>
               </div>
+            </>
+          )}
+
+          {filterType === "weekly" && (
+            <>
+              <div>
+                <label
+                  htmlFor="weekly-start-date"
+                  className="block text-sm font-semibold text-gray-700 mb-1"
+                >
+                  From date
+                </label>
+
+                <input
+                  id="weekly-start-date"
+                  type="date"
+                  value={weeklyDateRange.startDate}
+                  onChange={(e) =>
+                    setWeeklyDateRange((range) => ({
+                      ...range,
+                      startDate: e.target.value,
+                    }))
+                  }
+                  className="border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="weekly-end-date"
+                  className="block text-sm font-semibold text-gray-700 mb-1"
+                >
+                  To date
+                </label>
+
+                <input
+                  id="weekly-end-date"
+                  type="date"
+                  value={weeklyDateRange.endDate}
+                  onChange={(e) =>
+                    setWeeklyDateRange((range) => ({
+                      ...range,
+                      endDate: e.target.value,
+                    }))
+                  }
+                  className="border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
+                />
+              </div>
+
+              {weeklyDateRange.startDate &&
+                weeklyDateRange.endDate &&
+                weeklyDateRange.startDate > weeklyDateRange.endDate && (
+                  <p className="text-sm text-red-600">
+                    The end date must be on or after the start date.
+                  </p>
+                )}
             </>
           )}
 
