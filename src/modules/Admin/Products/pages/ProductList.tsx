@@ -56,6 +56,10 @@ export default function ListProduct() {
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+    null,
+  );
+  const [searchTerm, setSearchTerm] = useState("");
   const [Categories, setCategories] = useState<Category[]>([]);
   const [formProduct, setFormProduct] = useState<FormProduct>({
     category_id: 0,
@@ -75,8 +79,16 @@ export default function ListProduct() {
     try {
       setLoading(true);
 
+      const params = new URLSearchParams({ page: String(currentPage) });
+      if (selectedCategoryId !== null) {
+        params.set("category_id", String(selectedCategoryId));
+      }
+      if (searchTerm.trim()) {
+        params.set("search", searchTerm.trim());
+      }
+
       const res = await axios.get(
-        `${API_URL}/api/products?page=${currentPage}`,
+        `${API_URL}/api/products?${params.toString()}`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -114,9 +126,16 @@ export default function ListProduct() {
   };
 
   useEffect(() => {
-    fetchProduct();
+    const timeoutId = window.setTimeout(() => {
+      fetchProduct();
+    }, 300);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [currentPage, selectedCategoryId, searchTerm]);
+
+  useEffect(() => {
     fetchCategory();
-  }, [currentPage]);
+  }, []);
 
   const handleChangeProduct = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
@@ -345,18 +364,66 @@ export default function ListProduct() {
   return (
     <>
       <div className="rounded-2xl bg-white p-6 shadow-md">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold text-gray-800">Product</h1>
-          </div>
+        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <h1 className="text-2xl font-semibold text-gray-800">Product</h1>
 
-          <button
-            type="button"
-            onClick={handleOpenAddModal}
-            className="rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-medium text-white transition cursor-pointer hover:bg-orange-600"
-          >
-            Add Product
-          </button>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div>
+              <label
+                htmlFor="product-search"
+                className="mb-1 block text-sm font-medium text-gray-700"
+              >
+                Search Products
+              </label>
+
+              <input
+                id="product-search"
+                type="search"
+                value={searchTerm}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="Product or category"
+                className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-700 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-400 sm:w-56"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="product-category-filter"
+                className="mb-1 block text-sm font-medium text-gray-700"
+              >
+                Filter by Category
+              </label>
+
+              <select
+                id="product-category-filter"
+                value={selectedCategoryId ?? ""}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  setSelectedCategoryId(value ? Number(value) : null);
+                  setCurrentPage(1);
+                }}
+                className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-700 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-400 sm:w-56"
+              >
+                <option value="">All Categories</option>
+                {Categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.category_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleOpenAddModal}
+              className="rounded-xl bg-orange-500 px-5 py-2.5 text-sm font-medium text-white transition cursor-pointer hover:bg-orange-600"
+            >
+              Add Product
+            </button>
+          </div>
         </div>
 
         <div className="overflow-x-auto">
