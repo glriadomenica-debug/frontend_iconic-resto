@@ -10,7 +10,8 @@ interface Transaction {
   id: number;
   queue_number: number;
   customer_name: string;
-  table_number: number;
+  table_number: number | string | null;
+  order_type?: "dine_in" | "takeaway";
   total_price: number;
   payment_method: string;
   payment_status: string;
@@ -229,7 +230,7 @@ export default function TransactionList() {
               <tr className="border-b bg-gray-50">
                 <th className="px-4 py-3">Queue</th>
                 <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">Table Number</th>
+                <th className="px-4 py-3">Order Type / Table</th>
                 <th className="px-4 py-3">Total</th>
                 <th className="px-4 py-3">Payment Verified by</th>
                 <th className="px-4 py-3">Payment Method</th>
@@ -266,7 +267,9 @@ export default function TransactionList() {
                     </td>
 
                     <td className="px-4 py-3 text-gray-600">
-                      {t.table_number ?? "-"}
+                      {t.order_type === "takeaway"
+                        ? "Takeaway"
+                        : t.table_number ?? "-"}
                     </td>
 
                     <td className="px-4 py-3 text-gray-600">
@@ -463,10 +466,12 @@ export default function TransactionList() {
                 </div>
 
                 <div className="mt-2 flex items-center justify-between">
-                  <span className="text-sm text-gray-500">Table</span>
+                  <span className="text-sm text-gray-500">Order</span>
 
                   <span className="font-semibold text-gray-800">
-                    {deleteData.table_number ?? "-"}
+                    {deleteData.order_type === "takeaway"
+                      ? "Takeaway"
+                      : `Dine-in · Table ${deleteData.table_number ?? "-"}`}
                   </span>
                 </div>
 
