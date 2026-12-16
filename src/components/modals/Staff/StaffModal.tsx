@@ -10,6 +10,8 @@ interface StaffModal {
   ) => void;
   loading?: boolean;
   onClose?: () => void;
+  fieldErrors?: Record<string, string[]>;
+  errorMessage?: string | null;
 }
 
 export default function Modal({
@@ -20,6 +22,8 @@ export default function Modal({
   handleChange,
   loading = false,
   onClose,
+  fieldErrors = {},
+  errorMessage = null,
 }: StaffModal) {
   if (!openModal) return null;
 
@@ -32,6 +36,16 @@ export default function Modal({
       setOpenModal(false);
     }
   };
+
+  const fieldErrorClass = (field: string) =>
+    fieldErrors[field]?.length
+      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+      : "border-gray-300 focus:border-orange-500 focus:ring-orange-100";
+
+  const formatFieldLabel = (field: string) =>
+    field
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (character) => character.toUpperCase());
 
   return (
     <div
@@ -80,6 +94,30 @@ export default function Modal({
           </button>
         </div>
 
+        {(errorMessage || Object.keys(fieldErrors).length > 0) && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            <p className="font-semibold">
+              {errorMessage || "Please review the highlighted information."}
+            </p>
+            {Object.keys(fieldErrors).length > 0 && (
+              <ul className="mt-2 list-inside list-disc space-y-1">
+                {Object.entries(fieldErrors).map(([field, messages]) => (
+                  <li key={field}>
+                    <span className="font-medium">
+                      {formatFieldLabel(field)}:
+                    </span>{" "}
+                    {messages.join(" ")}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
             <label
@@ -96,19 +134,19 @@ export default function Modal({
               placeholder="e.g. John"
               onChange={handleChange}
               disabled={loading}
-              className="
+              aria-invalid={Boolean(fieldErrors.first_name?.length)}
+              className={`
                 w-full rounded-lg
-                border border-gray-300
+                border
+                ${fieldErrorClass("first_name")}
                 px-4 py-2.5
                 text-sm text-gray-800
                 outline-none
                 transition
                 placeholder:text-gray-400
-                focus:border-orange-500
                 focus:ring-2
-                focus:ring-orange-100
                 disabled:bg-gray-100
-              "
+              `}
             />
           </div>
 
@@ -127,19 +165,19 @@ export default function Modal({
               placeholder="e.g. Doe"
               onChange={handleChange}
               disabled={loading}
-              className="
+              aria-invalid={Boolean(fieldErrors.last_name?.length)}
+              className={`
                 w-full rounded-lg
-                border border-gray-300
+                border
+                ${fieldErrorClass("last_name")}
                 px-4 py-2.5
                 text-sm text-gray-800
                 outline-none
                 transition
                 placeholder:text-gray-400
-                focus:border-orange-500
                 focus:ring-2
-                focus:ring-orange-100
                 disabled:bg-gray-100
-              "
+              `}
             />
           </div>
 
@@ -157,19 +195,19 @@ export default function Modal({
               defaultValue=""
               onChange={handleChange}
               disabled={loading}
-              className="
+              aria-invalid={Boolean(fieldErrors.sex?.length)}
+              className={`
                 w-full rounded-lg
-                border border-gray-300
+                border
+                ${fieldErrorClass("sex")}
                 bg-white
                 px-4 py-2.5
                 text-sm text-gray-800
                 outline-none
                 transition
-                focus:border-orange-500
                 focus:ring-2
-                focus:ring-orange-100
                 disabled:bg-gray-100
-              "
+              `}
             >
               <option value="" disabled>
                 Choose Gender
@@ -195,19 +233,19 @@ export default function Modal({
               placeholder="e.g. 77234567"
               onChange={handleChange}
               disabled={loading}
-              className="
+              aria-invalid={Boolean(fieldErrors.phone_number?.length)}
+              className={`
                 w-full rounded-lg
-                border border-gray-300
+                border
+                ${fieldErrorClass("phone_number")}
                 px-4 py-2.5
                 text-sm text-gray-800
                 outline-none
                 transition
                 placeholder:text-gray-400
-                focus:border-orange-500
                 focus:ring-2
-                focus:ring-orange-100
                 disabled:bg-gray-100
-              "
+              `}
             />
           </div>
 
@@ -226,19 +264,19 @@ export default function Modal({
               placeholder="e.g. john@email.com"
               onChange={handleChange}
               disabled={loading}
-              className="
+              aria-invalid={Boolean(fieldErrors.email?.length)}
+              className={`
                 w-full rounded-lg
-                border border-gray-300
+                border
+                ${fieldErrorClass("email")}
                 px-4 py-2.5
                 text-sm text-gray-800
                 outline-none
                 transition
                 placeholder:text-gray-400
-                focus:border-orange-500
                 focus:ring-2
-                focus:ring-orange-100
                 disabled:bg-gray-100
-              "
+              `}
             />
           </div>
 
@@ -257,19 +295,19 @@ export default function Modal({
               placeholder="e.g. Cashier"
               onChange={handleChange}
               disabled={loading}
-              className="
+              aria-invalid={Boolean(fieldErrors.position?.length)}
+              className={`
                 w-full rounded-lg
-                border border-gray-300
+                border
+                ${fieldErrorClass("position")}
                 px-4 py-2.5
                 text-sm text-gray-800
                 outline-none
                 transition
                 placeholder:text-gray-400
-                focus:border-orange-500
                 focus:ring-2
-                focus:ring-orange-100
                 disabled:bg-gray-100
-              "
+              `}
             />
           </div>
         </div>
