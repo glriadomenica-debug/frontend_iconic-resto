@@ -98,7 +98,7 @@ export default function MenuDetailModal({
         return "Cooking";
 
       case "ready":
-        return "Ready";
+        return "Ready to serve";
 
       case "served":
         return "Served";
