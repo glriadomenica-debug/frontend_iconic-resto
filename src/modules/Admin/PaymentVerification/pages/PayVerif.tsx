@@ -23,7 +23,8 @@ interface Transaction {
   queue_number: number | null;
   queue_date: string | null;
   customer_name: string;
-  table_number: string;
+  table_number: string | null;
+  order_type?: "dine_in" | "takeaway";
   total_price: number;
   payment_method: string;
   payment_status: "unpaid" | "paid";
@@ -280,7 +281,11 @@ export default function PaymentVerificationPage() {
                       {t.customer_name}
                     </h2>
 
-                    <p className="text-gray-500">Table {t.table_number}</p>
+                    <p className="text-gray-500">
+                      {t.order_type === "takeaway"
+                        ? "Takeaway"
+                        : `Dine-in · Table ${t.table_number ?? "-"}`}
+                    </p>
                   </div>
 
                   <div className="text-right">
