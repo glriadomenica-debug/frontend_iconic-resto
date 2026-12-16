@@ -121,16 +121,8 @@ export default function MenuPage() {
     fetchCategories();
   }, []);
 
-  //category change
-  const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const value = e.target.value;
-
-    if (value === "") {
-      setSelectedCategory(null);
-    } else {
-      setSelectedCategory(Number(value));
-    }
-    // Reset pagination
+  const handleCategoryChange = (categoryId: number | null) => {
+    setSelectedCategory(categoryId);
     setCurrentPage(1);
   };
 
@@ -275,7 +267,6 @@ export default function MenuPage() {
 
       console.log("CHECKOUT PAYLOAD:", payload);
 
-
       const res = await axios.post(`${API_URL}/api/transactions`, payload);
 
       // The POST response already contains the created transaction
@@ -308,10 +299,13 @@ Nama Customer: ${customerName}
 Nomor Meja: ${tableNumber}
 ${transaction.queue_number ? `Nomor Antrian: ${transaction.queue_number}\n` : ""}Pesanan:
 ${orderItems}
-Total Pembayaran: $${Number(transaction.total_price ?? total).toLocaleString("en-US", {
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })}
+Total Pembayaran: $${Number(transaction.total_price ?? total).toLocaleString(
+          "en-US",
+          {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          },
+        )}
 Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
         const url = `https://wa.me/${ADMIN_WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
 
@@ -356,30 +350,43 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
               Choose your favorite food & drinks
             </p>
 
-            {/* Category filter */}
-            <div className="mt-5">
-              <label
-                htmlFor="category-filter"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Filter by Category
-              </label>
-
-              <select
-                id="category-filter"
-                value={selectedCategory ?? ""}
-                onChange={handleCategoryChange}
-                className="w-full cursor-pointer rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-700 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-400 sm:w-72"
-              >
-                <option value="">All Categories</option>
-
+            <nav className="mt-5" aria-label="Menu categories">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                Menu categories
+              </p>
+              <ul className="flex gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible">
+                <li className="shrink-0">
+                  <button
+                    type="button"
+                    aria-pressed={selectedCategory === null}
+                    onClick={() => handleCategoryChange(null)}
+                    className={`rounded-full px-4 py-2 text-sm cursor-pointer font-medium transition ${
+                      selectedCategory === null
+                        ? "bg-orange-500 text-white shadow-sm"
+                        : "bg-gray-100 text-gray-600 hover:bg-orange-50 hover:text-orange-600"
+                    }`}
+                  >
+                    All
+                  </button>
+                </li>
                 {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.category_name}
-                  </option>
+                  <li key={category.id} className="shrink-0">
+                    <button
+                      type="button"
+                      aria-pressed={selectedCategory === category.id}
+                      onClick={() => handleCategoryChange(category.id)}
+                      className={`rounded-full px-4 py-2 text-sm cursor-pointer font-medium transition ${
+                        selectedCategory === category.id
+                          ? "bg-orange-500 text-white shadow-sm"
+                          : "bg-gray-100 text-gray-600 hover:bg-orange-50 hover:text-orange-600"
+                      }`}
+                    >
+                      {category.category_name}
+                    </button>
+                  </li>
                 ))}
-              </select>
-            </div>
+              </ul>
+            </nav>
           </div>
 
           {/* Products */}
@@ -429,9 +436,7 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
                     </div>
 
                     {/* Stock */}
-                    {!p.sizes.some(
-                      (size) => Number(size.stock || 0) > 0,
-                    ) && (
+                    {!p.sizes.some((size) => Number(size.stock || 0) > 0) && (
                       <p className="mt-1 text-xs font-semibold text-red-300">
                         SOLD OUT
                       </p>
