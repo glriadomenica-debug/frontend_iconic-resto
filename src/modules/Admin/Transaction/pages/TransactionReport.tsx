@@ -24,7 +24,8 @@ interface Transaction {
   id: number;
   queue_number: number;
   customer_name: string;
-  table_number: number;
+  table_number: number | string | null;
+  order_type?: "dine_in" | "takeaway";
   total_price: number;
   payment_method: string;
   payment_status: string;
@@ -106,6 +107,11 @@ export default function TransactionReport() {
       .replace(/_/g, " ")
       .replace(/\b\w/g, (char) => char.toUpperCase());
   };
+
+  const formatOrderType = (transaction: Transaction) =>
+    transaction.order_type === "takeaway"
+      ? "Takeaway"
+      : `Dine-in · Table ${transaction.table_number ?? "-"}`;
 
   const formatStatus = (value: string) => {
     if (!value) return "-";
@@ -324,7 +330,7 @@ export default function TransactionReport() {
     const headers = [
       "Queue Number",
       "Customer Name",
-      "Table Number",
+      "Order Type / Table",
       "Total Price",
       "Payment Method",
       "Payment Status",
@@ -335,7 +341,7 @@ export default function TransactionReport() {
     const rows = filteredTransactions.map((transaction) => [
       transaction.queue_number ?? "",
       transaction.customer_name ?? "",
-      transaction.table_number ?? "",
+      formatOrderType(transaction),
       Number(transaction.total_price || 0).toFixed(2),
       formatPaymentMethod(transaction.payment_method),
       formatStatus(transaction.payment_status),
@@ -710,7 +716,7 @@ export default function TransactionReport() {
         "Date",
         "Queue",
         "Customer",
-        "Table",
+        "Order Type / Table",
         "Total",
         "Payment",
         "Payment Status",
@@ -720,7 +726,7 @@ export default function TransactionReport() {
         formatDateTime(transaction.created_at),
         `#${String(transaction.queue_number ?? "-").padStart(2, "0")}`,
         transaction.customer_name ?? "-",
-        transaction.table_number ?? "-",
+        formatOrderType(transaction),
         Number(transaction.total_price || 0),
         formatPaymentMethod(transaction.payment_method),
         formatStatus(transaction.payment_status),
@@ -1249,7 +1255,7 @@ export default function TransactionReport() {
       formatDateTime(transaction.created_at),
       `#${String(transaction.queue_number ?? "-").padStart(2, "0")}`,
       transaction.customer_name || "-",
-      String(transaction.table_number ?? "-"),
+      formatOrderType(transaction),
       formatCurrency(Number(transaction.total_price || 0)),
       formatPaymentMethod(transaction.payment_method),
       formatStatus(transaction.payment_status),
@@ -1263,7 +1269,7 @@ export default function TransactionReport() {
           "Date",
           "Queue",
           "Customer",
-          "Table",
+          "Order Type / Table",
           "Total",
           "Payment",
           "Payment Status",
@@ -1737,7 +1743,7 @@ export default function TransactionReport() {
                       <th className="text-left py-3 px-3">Date</th>
                       <th className="text-left py-3 px-3">Queue</th>
                       <th className="text-left py-3 px-3">Customer</th>
-                      <th className="text-center py-3 px-3">Table</th>
+                      <th className="text-center py-3 px-3">Order Type / Table</th>
                       <th className="text-right py-3 px-3">Total</th>
                       <th className="text-left py-3 px-3">Payment</th>
                       <th className="text-center py-3 px-3">Payment Status</th>
@@ -1770,7 +1776,7 @@ export default function TransactionReport() {
                         </td>
 
                         <td className="py-3 px-3 text-center">
-                          {transaction.table_number ?? "-"}
+                          {formatOrderType(transaction)}
                         </td>
 
                         <td className="py-3 px-3 text-right font-semibold text-gray-800">
