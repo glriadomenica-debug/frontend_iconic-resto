@@ -1,7 +1,9 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 import { MdRestaurantMenu } from "react-icons/md";
 import { IoCheckmarkDoneCircle } from "react-icons/io5";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 interface OrderItem {
   id: number;
@@ -41,7 +43,7 @@ export default function LiveOrder() {
   const token = localStorage.getItem("token");
 
   //Fetch Kitchen orders
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     try {
       const res = await axios.get("https://backend-iconic-resto.onrender.com/api/kitchen/orders", {
         headers: {
@@ -52,25 +54,31 @@ export default function LiveOrder() {
       const activeOrders = data.filter(
         (item: KitchenOrder) =>
           item.kitchen_status === "pending" ||
-          item.kitchen_status === "cooking",
+          item.kitchen_status === "cooking" ||
+          item.kitchen_status === "ready",
       );
 
       setOrders(activeOrders);
     } catch (error) {
       console.error("Failed to fetch kitchen orders:", error);
     }
-  };
+  }, [token]);
 
   //Auto refresh every 3 seconds
   useEffect(() => {
-    fetchOrders();
+    const initialFetchId = window.setTimeout(() => {
+      void fetchOrders();
+    }, 0);
 
-    const interval = setInterval(() => {
-      fetchOrders();
+    const intervalId = window.setInterval(() => {
+      void fetchOrders();
     }, 3000);
 
-    return () => clearInterval(interval);
-  }, []);
+    return () => {
+      window.clearTimeout(initialFetchId);
+      window.clearInterval(intervalId);
+    };
+  }, [fetchOrders]);
 
   //filter date
   const filteredOrders = orders.filter((order) => {
@@ -123,8 +131,46 @@ export default function LiveOrder() {
     }
   };
 
+  const serveOrder = async (id: number) => {
+    try {
+      await axios.put(
+        `https://backend-iconic-resto.onrender.com/api/transactions/${id}`,
+        {
+          kitchen_status: "served",
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      await fetchOrders();
+      toast.success(`Order #${id} marked as served.`);
+    } catch (error) {
+      console.error("Failed to mark order as served:", error);
+      const message = axios.isAxiosError(error)
+        ? error.response?.data?.message
+        : null;
+      toast.error(
+        typeof message === "string"
+          ? message
+          : "Could not mark this order as served. Please try again.",
+      );
+    }
+  };
+
   return (
     <div className="p-6 min-h-screen bg-gray-100">
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        theme="light"
+      />
+
       <div className="flex items-center gap-3 mb-6">
         <MdRestaurantMenu className="text-4xl text-orange-500" />
 
@@ -175,10 +221,16 @@ export default function LiveOrder() {
                   className={`px-3 py-1 rounded-full text-xs font-semibold ${
                     order.kitchen_status === "pending"
                       ? "bg-yellow-100 text-yellow-700"
-                      : "bg-blue-100 text-blue-700"
+                      : order.kitchen_status === "cooking"
+                        ? "bg-blue-100 text-blue-700"
+                        : "bg-emerald-100 text-emerald-700"
                   }`}
                 >
-                  {order.kitchen_status === "pending" ? "Pending" : "Cooking"}
+                  {order.kitchen_status === "pending"
+                    ? "Pending acceptance"
+                    : order.kitchen_status === "cooking"
+                      ? "Cooking"
+                      : "Ready to serve"}
                 </span>
               </div>
 
@@ -207,13 +259,21 @@ export default function LiveOrder() {
                   >
                     Accept Order
                   </button>
-                ) : (
+                ) : order.kitchen_status === "cooking" ? (
                   <button
                     onClick={() => finishOrder(order.id)}
                     className="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <IoCheckmarkDoneCircle className="text-xl" />
                     Ready To Serve
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => serveOrder(order.id)}
+                    className="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3 rounded-xl font-semibold transition flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <IoCheckmarkDoneCircle className="text-xl" />
+                    Mark as Served
                   </button>
                 )}
               </div>
