@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import {
   CalendarDays,
@@ -51,11 +51,22 @@ export default function CashierDashboard() {
   const fetchInFlight = useRef(false);
   const hasSummary = useRef(false);
   const selectedDateRef = useRef(selectedDate);
+  const pendingDateRef = useRef<string | null>(null);
+  const fetchSummaryRef = useRef<((date?: string) => Promise<void>) | null>(
+    null,
+  );
 
-  const fetchSummary = async (date = selectedDateRef.current) => {
-    if (fetchInFlight.current) return;
+  const fetchSummary = useCallback(async (requestedDate?: string) => {
+    const date = requestedDate ?? selectedDateRef.current;
+
+    if (fetchInFlight.current) {
+      pendingDateRef.current = date;
+      return;
+    }
 
     fetchInFlight.current = true;
+    pendingDateRef.current = null;
+    const requestDate = date;
     if (hasSummary.current) {
       setRefreshing(true);
     } else {
@@ -63,12 +74,15 @@ export default function CashierDashboard() {
     }
 
     try {
-      const response = await axios.get(`${API_URL}/cashier/dashboard-summary`, {
-        params: { date },
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("token")}`,
+      const response = await axios.get(
+        `${API_URL}/cashier/dashboard-summary`,
+        {
+          params: { date },
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`,
+          },
         },
-      });
+      );
 
       const data = response.data?.data as DailySummary | undefined;
       if (
@@ -80,10 +94,12 @@ export default function CashierDashboard() {
         throw new Error("The daily payment summary was not returned.");
       }
 
-      setSummary(data);
-      hasSummary.current = true;
-      setLastUpdated(new Date());
-      setError(null);
+      if (requestDate === selectedDateRef.current) {
+        setSummary(data);
+        hasSummary.current = true;
+        setLastUpdated(new Date());
+        setError(null);
+      }
     } catch (requestError) {
       console.error("Failed to load cashier dashboard:", requestError);
       const message = axios.isAxiosError(requestError)
@@ -91,18 +107,23 @@ export default function CashierDashboard() {
         : requestError instanceof Error
           ? requestError.message
           : null;
-      setError(
-        typeof message === "string"
-          ? message
-          : "Could not load today’s payment summary. Please try again.",
-      );
+      if (requestDate === selectedDateRef.current) {
+        setError(
+          typeof message === "string"
+            ? message
+            : "Could not load the payment summary. Please try again.",
+        );
+      }
     } finally {
       fetchInFlight.current = false;
       setLoading(false);
       setRefreshing(false);
+      const pendingDate = pendingDateRef.current;
+      if (pendingDate && pendingDate !== requestDate) {
+        void fetchSummaryRef.current?.(pendingDate);
+      }
     }
-  };
-
+  }, []);
   const handleDateChange = (date: string) => {
     if (!date) return;
 
@@ -112,13 +133,17 @@ export default function CashierDashboard() {
   };
 
   useEffect(() => {
+    fetchSummaryRef.current = fetchSummary;
+  }, [fetchSummary]);
+
+  useEffect(() => {
     const initialFetchId = window.setTimeout(() => {
-      void fetchSummary();
+      void fetchSummaryRef.current?.();
     }, 0);
 
     const refreshVisiblePage = () => {
       if (document.visibilityState === "visible") {
-        void fetchSummary();
+        void fetchSummaryRef.current?.();
       }
     };
 
@@ -184,7 +209,7 @@ export default function CashierDashboard() {
               CASHIER OVERVIEW
             </div>
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Today’s payments
+              Payments by date
             </h1>
             <p className="mt-3 max-w-lg text-sm leading-6 text-stone-300 sm:text-base">
               Track confirmed payments and orders still awaiting payment.
@@ -201,7 +226,6 @@ export default function CashierDashboard() {
                   value={selectedDate}
                   max={getDateKey(new Date())}
                   onChange={(event) => handleDateChange(event.target.value)}
-                  disabled={refreshing}
                   className="rounded-lg border border-white/15 bg-white/10 px-2 py-1.5 text-sm text-white outline-none [color-scheme:dark] focus:border-orange-300 disabled:opacity-70"
                   aria-label="Filter cashier totals by date"
                 />
