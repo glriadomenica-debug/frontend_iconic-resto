@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { AiOutlineLogout } from "react-icons/ai";
 
 export default function HeaderCashier() {
@@ -30,33 +30,20 @@ export default function HeaderCashier() {
           <div className="flex flex-col lg:flex-row lg:items-center gap-4 lg:gap-8">
             <h1 className="text-2xl font-bold text-orange-600">DineFlow</h1>
             <nav>
-              <ul className="flex flex-wrap items-center gap-3 sm:gap-5 text-sm sm:text-base text-gray-600 font-medium">
-                {/* <li>
+              <ul className="flex flex-wrap items-center gap-3 text-sm font-medium text-gray-600 sm:gap-5 sm:text-base">
+                <li>
                   <NavLink
-                    to="/cashier/menu"
+                    to="/cashier/dashboard"
                     className={({ isActive }) =>
                       isActive
                         ? "text-orange-500 border-b-2 border-orange-500 pb-1"
                         : "hover:text-orange-500 pb-1"
                     }
                   >
-                    Menu
+                    Dashboard
                   </NavLink>
                 </li>
                 <li>
-                  <NavLink
-                    to="/cashier/orders"
-                    className={({ isActive }) =>
-                      isActive
-                        ? "text-orange-500 border-b-2 border-orange-500 pb-1"
-                        : "hover:text-orange-500 pb-1"
-                    }
-                  >
-                    Orders
-                  </NavLink>
-                </li> */}
-
-                {/* <li>
                   <NavLink
                     to="/cashier/payment-verification"
                     className={({ isActive }) =>
@@ -65,9 +52,9 @@ export default function HeaderCashier() {
                         : "hover:text-orange-500 pb-1"
                     }
                   >
-                    Payment
+                    Payment verification
                   </NavLink>
-                </li> */}
+                </li>
               </ul>
             </nav>
           </div>
