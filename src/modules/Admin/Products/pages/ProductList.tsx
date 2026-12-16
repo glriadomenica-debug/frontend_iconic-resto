@@ -1,7 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { AiTwotoneEdit, AiFillDelete } from "react-icons/ai";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import {
+  parseApiError,
+  type ApiFieldErrors,
+} from "../../../../helpers/apiErrors";
 import Modal from "../../../../components/modals/Product/ProdModal";
 import ProductModalConfirmation from "../../../../components/modals/Product/ProdModalConfirmation";
 
@@ -51,6 +57,7 @@ interface FormProduct {
 export default function ListProduct() {
   const [product, setProduct] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [openModal, setOpenModal] = useState(false);
   const [openModalDelete, setOpenModalDelete] = useState(false);
@@ -72,13 +79,20 @@ export default function ListProduct() {
       Large: { enabled: true, price: 0, stock: 0 },
     },
   });
+  const [fieldErrors, setFieldErrors] = useState<ApiFieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const hasLoadedProducts = useRef(false);
 
   const navigate = useNavigate();
   const API_URL = "https://backend-iconic-resto.onrender.com";
   const fetchProduct = async () => {
-    try {
+    if (hasLoadedProducts.current) {
+      setRefreshing(true);
+    } else {
       setLoading(true);
+    }
 
+    try {
       const params = new URLSearchParams({ page: String(currentPage) });
       if (selectedCategoryId !== null) {
         params.set("category_id", String(selectedCategoryId));
@@ -105,9 +119,11 @@ export default function ListProduct() {
       setLastPage(responseData?.last_page || 1);
     } catch (error) {
       console.error("Failed to fetch products:", error);
-      setProduct([]);
+      toast.error("Could not refresh the product list. Please try again.");
     } finally {
+      hasLoadedProducts.current = true;
       setLoading(false);
+      setRefreshing(false);
     }
   };
 
@@ -155,6 +171,18 @@ export default function ListProduct() {
     const sizeInput = sizeInputFields[name];
 
     if (sizeInput) {
+      const sizeIndex = Object.entries(formProduct.sizes)
+        .filter(([, data]) => data.enabled)
+        .findIndex(([size]) => size === sizeInput.size);
+      const errorKey = `sizes.${sizeIndex}.${sizeInput.field}`;
+      setFieldErrors((current) => {
+        const next = { ...current };
+        delete next[errorKey];
+        delete next.sizes;
+        return next;
+      });
+      setFormError(null);
+
       setFormProduct((prev) => ({
         ...prev,
         sizes: {
@@ -168,6 +196,15 @@ export default function ListProduct() {
       return;
     }
 
+    setFieldErrors((current) => {
+      if (!current[name]) return current;
+
+      const next = { ...current };
+      delete next[name];
+      return next;
+    });
+    setFormError(null);
+
     setFormProduct((prev) => ({
       ...prev,
       [name]: name === "category_id" ? Number(value) : value,
@@ -175,6 +212,15 @@ export default function ListProduct() {
   };
 
   const handleSizeToggle = (size: SizeName) => {
+    setFieldErrors((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(
+          ([field]) => field !== "sizes" && !field.startsWith("sizes."),
+        ),
+      ),
+    );
+    setFormError(null);
+
     setFormProduct((prev) => ({
       ...prev,
       sizes: {
@@ -188,6 +234,15 @@ export default function ListProduct() {
   };
 
   const handleImageChange = (file: File | null) => {
+    setFieldErrors((current) => {
+      if (!current.image) return current;
+
+      const next = { ...current };
+      delete next.image;
+      return next;
+    });
+    setFormError(null);
+
     setFormProduct((prev) => ({
       ...prev,
       image: file,
@@ -195,37 +250,47 @@ export default function ListProduct() {
   };
 
   const handleSubmitProduct = async () => {
+    const validationErrors: ApiFieldErrors = {};
+    if (!formProduct.category_id) {
+      validationErrors.category_id = ["Select a category for this product."];
+    }
+
+    if (!formProduct.product_name.trim()) {
+      validationErrors.product_name = ["Enter a product name."];
+    }
+
+    const selectedSizes = Object.entries(formProduct.sizes).filter(
+      ([, data]) => data.enabled,
+    );
+
+    if (selectedSizes.length === 0) {
+      validationErrors.sizes = ["Select at least one size."];
+    }
+
+    selectedSizes.forEach(([size, data], index) => {
+      if (!Number.isFinite(data.price) || Number(data.price) <= 0) {
+        validationErrors[`sizes.${index}.price`] = [
+          `Enter a valid ${size} price greater than zero.`,
+        ];
+      }
+
+      if (!Number.isInteger(data.stock) || data.stock < 0) {
+        validationErrors[`sizes.${index}.stock`] = [
+          `Enter a whole-number stock amount of zero or more for ${size}.`,
+        ];
+      }
+    });
+
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      setFormError(null);
+      return;
+    }
+
+    setFieldErrors({});
+    setFormError(null);
+
     try {
-      if (!formProduct.category_id) {
-        alert("Please select a food category.");
-        return;
-      }
-
-      if (!formProduct.product_name.trim()) {
-        alert("Please enter product name.");
-        return;
-      }
-
-      const selectedSizes = Object.entries(formProduct.sizes).filter(
-        ([, data]) => data.enabled,
-      );
-
-      if (selectedSizes.length === 0) {
-        alert("Please select at least one food size.");
-        return;
-      }
-
-      for (const [size, data] of selectedSizes) {
-        if (Number(data.price) <= 0) {
-          alert(`Please enter a valid ${size} price.`);
-          return;
-        }
-
-        if (!Number.isInteger(data.stock) || data.stock < 0) {
-          alert(`Please enter a valid whole-number stock for ${size}.`);
-          return;
-        }
-      }
       setSaving(true);
 
       const formData = new FormData();
@@ -270,14 +335,18 @@ export default function ListProduct() {
         },
       });
 
-      await fetchProduct();
-
       setOpenModal(false);
-    } catch (error: any) {
+      toast.success("Product saved. Refreshing the list…");
+      void fetchProduct();
+    } catch (error: unknown) {
       console.error("CREATE PRODUCT ERROR:", error);
-      console.error("RESPONSE:", error?.response?.data);
-
-      alert(JSON.stringify(error?.response?.data, null, 2));
+      const apiError = parseApiError(error);
+      setFieldErrors(apiError.fieldErrors ?? {});
+      setFormError(
+        apiError.fieldErrors
+          ? null
+          : apiError.message ?? "Could not save product. Please try again.",
+      );
     } finally {
       setSaving(false);
     }
@@ -294,15 +363,28 @@ export default function ListProduct() {
 
       setSelectedId(null);
       setOpenModalDelete(false);
+      setProduct((current) =>
+        current.filter((item) => item.id !== selectedId),
+      );
+      toast.success("Product deleted.");
 
-      await fetchProduct();
-    } catch (error: any) {
+      if (product.length === 1 && currentPage > 1) {
+        setCurrentPage((page) => page - 1);
+      } else {
+        void fetchProduct();
+      }
+    } catch (error: unknown) {
       console.error(error);
-      alert(error?.response?.data?.message || "Failed to delete product.");
+      const apiError = parseApiError(error);
+      toast.error(
+        apiError.message ?? "Could not delete product. Please try again.",
+      );
     }
   };
 
   const handleOpenAddModal = () => {
+    setFieldErrors({});
+    setFormError(null);
     setFormProduct({
       category_id: 0,
       product_name: "",
@@ -350,11 +432,28 @@ export default function ListProduct() {
 
   return (
     <>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        theme="light"
+      />
+
       <div className="rounded-2xl bg-white p-6 shadow-md">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <h1 className="text-2xl font-semibold text-gray-800">Product</h1>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            {refreshing && (
+              <span
+                role="status"
+                className="text-sm text-gray-500"
+              >
+                Updating products…
+              </span>
+            )}
             <div>
               <label
                 htmlFor="product-search"
@@ -561,6 +660,8 @@ export default function ListProduct() {
         categories={Categories}
         title="Add New Product"
         saving={saving}
+        fieldErrors={fieldErrors}
+        errorMessage={formError}
       />
 
       {/* modal delete*/}
