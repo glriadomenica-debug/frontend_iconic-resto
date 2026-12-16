@@ -3,6 +3,8 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { IoIosAdd } from "react-icons/io";
 import { AiFillDelete, AiFillEdit } from "react-icons/ai";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import Modal from "../../../../components/modals/User/UserModal";
 import UserModalConfirmation from "../../../../components/modals/User/UserModalConfirmation";
 
@@ -172,15 +174,14 @@ export default function ListUsers() {
       setSelectedUser(null);
 
       await fetchUser();
+      toast.success("User deleted successfully.");
     } catch (error: any) {
       console.error("Failed to delete user:", error);
 
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.data ||
-        "Failed to delete user.";
-
-      alert(message);
+      const message = error?.response?.data?.message;
+      toast.error(
+        typeof message === "string" ? message : "Failed to delete user.",
+      );
     } finally {
       setDeleteLoading(false);
     }
@@ -188,6 +189,15 @@ export default function ListUsers() {
 
   return (
     <>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        theme="light"
+      />
+
       <div className="rounded-2xl bg-white p-6 shadow-md">
         <div className="mb-6 flex items-center justify-between">
           <div>
