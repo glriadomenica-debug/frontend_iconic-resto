@@ -71,7 +71,7 @@ export default function HeaderAdmin({ setSidebarOpen }: HeaderProps) {
                       : "hover:text-orange-500 pb-1"
                   }
                 >
-                  Payment
+                  Payments
                 </NavLink>
               </li>
 
