@@ -125,37 +125,32 @@ export default function AdminDashboard() {
   const availableMonths = useMemo(
     () =>
       Array.from(
-        new Set(
-          [
-            ...transactions.map((transaction) =>
-              getLocalDateKey(transaction.created_at).slice(0, 7),
-            ),
-            getTodayDateKey().slice(0, 7),
-          ],
-        ),
+        new Set([
+          ...transactions.map((transaction) =>
+            getLocalDateKey(transaction.created_at).slice(0, 7),
+          ),
+          getTodayDateKey().slice(0, 7),
+        ]),
       ).sort((a, b) => b.localeCompare(a)),
     [transactions],
   );
 
-  const filteredTransactions = useMemo(
-    () => {
-      if (selectedDay) {
-        return transactions.filter(
-          (transaction) =>
-            getLocalDateKey(transaction.created_at) === selectedDay,
-        );
-      }
+  const filteredTransactions = useMemo(() => {
+    if (selectedDay) {
+      return transactions.filter(
+        (transaction) =>
+          getLocalDateKey(transaction.created_at) === selectedDay,
+      );
+    }
 
-      return selectedMonth === "all"
-        ? transactions
-        : transactions.filter(
-            (transaction) =>
-              getLocalDateKey(transaction.created_at).slice(0, 7) ===
-              selectedMonth,
-          );
-    },
-    [selectedDay, selectedMonth, transactions],
-  );
+    return selectedMonth === "all"
+      ? transactions
+      : transactions.filter(
+          (transaction) =>
+            getLocalDateKey(transaction.created_at).slice(0, 7) ===
+            selectedMonth,
+        );
+  }, [selectedDay, selectedMonth, transactions]);
 
   const totalRevenue = useMemo(
     () =>
@@ -323,7 +318,7 @@ export default function AdminDashboard() {
       surface: "bg-violet-50 text-violet-700",
     },
     {
-      label: "Already served",
+      label: "Served",
       value: kitchenCounts.served,
       note: "Food delivered",
       color: "bg-emerald-500",
@@ -387,9 +382,7 @@ export default function AdminDashboard() {
                 onChange={(event) => {
                   setSelectedDay(event.target.value);
                   setSelectedMonth(
-                    event.target.value
-                      ? event.target.value.slice(0, 7)
-                      : "all",
+                    event.target.value ? event.target.value.slice(0, 7) : "all",
                   );
                 }}
                 className="min-w-40 rounded-xl border border-white/10 bg-[#38312b] px-3 py-2.5 text-sm text-white outline-none transition focus:border-orange-400"
@@ -560,7 +553,9 @@ export default function AdminDashboard() {
                 GRAPHICS
               </p>
               <h2 className="mt-1 text-xl font-semibold text-stone-900">
-                {selectedDay ? "Paid revenue for this day" : "Revenue over time"}
+                {selectedDay
+                  ? "Paid revenue for this day"
+                  : "Revenue over time"}
               </h2>
               {selectedDay && (
                 <p className="mt-1 text-sm font-medium text-stone-600">
