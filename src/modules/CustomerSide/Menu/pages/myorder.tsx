@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import axios from "axios";
 
 type PaymentStatus = "unpaid" | "paid";
@@ -47,7 +47,7 @@ export default function MyOrdersPage() {
     })}`;
   };
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     try {
       const token = getCustomerToken();
 
@@ -64,17 +64,22 @@ export default function MyOrdersPage() {
     } catch (error) {
       console.log("Failed to fetch orders:", error);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchOrders();
+    const initialFetchId = window.setTimeout(() => {
+      void fetchOrders();
+    }, 0);
 
-    const interval = setInterval(() => {
-      fetchOrders();
+    const intervalId = window.setInterval(() => {
+      void fetchOrders();
     }, 5000);
 
-    return () => clearInterval(interval);
-  }, []);
+    return () => {
+      window.clearTimeout(initialFetchId);
+      window.clearInterval(intervalId);
+    };
+  }, [fetchOrders]);
 
   const getPaymentLabel = (status: PaymentStatus) => {
     return status === "paid" ? "Paid" : "Unpaid";
@@ -89,7 +94,7 @@ export default function MyOrdersPage() {
         return "Cooking";
 
       case "ready":
-        return "Ready";
+        return "Ready to serve";
 
       case "served":
         return "Served";
