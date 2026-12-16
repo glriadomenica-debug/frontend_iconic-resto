@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { FaCartPlus } from "react-icons/fa";
+import { Search, X } from "lucide-react";
 import MenuDetailModal from "../../../../components/modals/CustomerSide/Menu/MenuDetailModal";
 
 const API_URL = "https://backend-iconic-resto.onrender.com";
@@ -39,6 +40,9 @@ export default function MenuPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [checkoutError, setCheckoutError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cashier_payment");
+  const [orderType, setOrderType] = useState<"dine_in" | "takeaway">(
+    "dine_in",
+  );
   const [customerName, setCustomerName] = useState("");
   const [tableNumber, setTableNumber] = useState("");
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
@@ -47,6 +51,7 @@ export default function MenuPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(null);
+  const [searchTerm, setSearchTerm] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [selectedSize, setSelectedSize] = useState<ProductSize | null>(null);
   const [openSizeModal, setOpenSizeModal] = useState(false);
@@ -64,15 +69,22 @@ export default function MenuPage() {
   const fetchProducts = async (
     page = 1,
     categoryId: number | null = selectedCategory,
+    search = searchTerm,
   ) => {
     try {
-      let url = `${API_URL}/api/products?page=${page}`;
+      const params = new URLSearchParams({ page: String(page) });
 
       if (categoryId !== null) {
-        url += `&category_id=${categoryId}`;
+        params.set("category_id", String(categoryId));
       }
 
-      const res = await axios.get(url);
+      if (search.trim()) {
+        params.set("search", search.trim());
+      }
+
+      const res = await axios.get(
+        `${API_URL}/api/products?${params.toString()}`,
+      );
 
       const productData = res.data?.data?.data || [];
 
@@ -114,8 +126,12 @@ export default function MenuPage() {
   };
 
   useEffect(() => {
-    fetchProducts(currentPage, selectedCategory);
-  }, [currentPage, selectedCategory]);
+    const timeoutId = window.setTimeout(() => {
+      fetchProducts(currentPage, selectedCategory, searchTerm);
+    }, 300);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [currentPage, selectedCategory, searchTerm]);
 
   useEffect(() => {
     fetchCategories();
@@ -238,8 +254,13 @@ export default function MenuPage() {
     setCheckoutError("");
     setWhatsappUrl("");
 
-    if (!customerName || !tableNumber) {
-      setCheckoutError("Please enter customer name and table number.");
+    if (!customerName.trim()) {
+      setCheckoutError("Please enter the customer name.");
+      return;
+    }
+
+    if (orderType === "dine_in" && !tableNumber.trim()) {
+      setCheckoutError("Please enter a table number for dine-in.");
       return;
     }
 
@@ -250,8 +271,9 @@ export default function MenuPage() {
 
     try {
       const payload = {
-        customer_name: customerName,
-        table_number: tableNumber,
+        customer_name: customerName.trim(),
+        order_type: orderType,
+        table_number: orderType === "dine_in" ? tableNumber.trim() : null,
         payment_method: paymentMethod,
         customer_token: getCustomerToken(),
 
@@ -296,8 +318,8 @@ export default function MenuPage() {
           .join("\n");
         const message = `Hello Admin, saya ingin melakukan pembayaran self payment.
 Nama Customer: ${customerName}
-Nomor Meja: ${tableNumber}
-${transaction.queue_number ? `Nomor Antrian: ${transaction.queue_number}\n` : ""}Pesanan:
+Jenis Pesanan: ${orderType === "dine_in" ? "Dine-in" : "Takeaway"}
+${orderType === "dine_in" ? `Nomor Meja: ${tableNumber}\n` : ""}${transaction.queue_number ? `Nomor Antrian: ${transaction.queue_number}\n` : ""}Pesanan:
 ${orderItems}
 Total Pembayaran: $${Number(transaction.total_price ?? total).toLocaleString(
           "en-US",
@@ -321,6 +343,7 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
 
       setCustomerName("");
       setTableNumber("");
+      setOrderType("dine_in");
       await fetchProducts(currentPage, selectedCategory);
     } catch (err: any) {
       whatsappWindow?.close();
@@ -349,6 +372,38 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
             <p className="text-sm text-gray-500">
               Choose your favorite food & drinks
             </p>
+
+            <div className="relative mt-4 max-w-xl">
+              <Search
+                size={18}
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              />
+              <input
+                type="search"
+                value={searchTerm}
+                onChange={(event) => {
+                  setSearchTerm(event.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="Search dishes or categories"
+                aria-label="Search dishes or categories"
+                className="w-full rounded-xl border border-gray-200 bg-gray-50 py-3 pl-10 pr-10 text-sm text-gray-700 outline-none transition placeholder:text-gray-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-100"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm("");
+                    setCurrentPage(1);
+                  }}
+                  aria-label="Clear search"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-gray-400 transition hover:bg-gray-200 hover:text-gray-700"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
 
             <nav className="mt-5" aria-label="Menu categories">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
@@ -465,7 +520,9 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
             // Empty product
             <div className="flex min-h-64 items-center justify-center">
               <p className="text-gray-500">
-                {selectedCategory !== null
+                {searchTerm.trim()
+                  ? `No menu items match "${searchTerm.trim()}".`
+                  : selectedCategory !== null
                   ? "No products found in this category."
                   : "No products found."}
               </p>
@@ -525,20 +582,49 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
             />
           </div>
 
-          {/* Table Number */}
           <div className="mb-4">
-            <label className="text-sm font-medium text-gray-700">
-              Table Number
-            </label>
-
-            <input
-              type="text"
-              value={tableNumber}
-              onChange={(e) => setTableNumber(e.target.value)}
-              placeholder="Input table number"
-              className="mt-2 w-full rounded-xl border border-gray-300 p-3 outline-none focus:ring-2 focus:ring-orange-400"
-            />
+            <p className="text-sm font-medium text-gray-700">Order Type</p>
+            <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
+              {([
+                { value: "dine_in", label: "Dine-in" },
+                { value: "takeaway", label: "Takeaway" },
+              ] as const).map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={orderType === option.value}
+                  onClick={() => {
+                    setOrderType(option.value);
+                    setTableNumber("");
+                    setCheckoutError("");
+                  }}
+                  className={`rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+                    orderType === option.value
+                      ? "bg-white text-orange-600 shadow-sm"
+                      : "text-gray-500 hover:text-gray-800"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
+
+          {orderType === "dine_in" && (
+            <div className="mb-4">
+              <label className="text-sm font-medium text-gray-700">
+                Table Number
+              </label>
+
+              <input
+                type="text"
+                value={tableNumber}
+                onChange={(e) => setTableNumber(e.target.value)}
+                placeholder="Input table number"
+                className="mt-2 w-full rounded-xl border border-gray-300 p-3 outline-none focus:ring-2 focus:ring-orange-400"
+              />
+            </div>
+          )}
 
           {/* Cart items */}
           <div className="space-y-4">
