@@ -18,7 +18,8 @@ type KitchenStatus = "pending" | "cooking" | "ready" | "served";
 interface KitchenOrder {
   id: number;
   customer_name: string;
-  table_number: number | string;
+  table_number: number | string | null;
+  order_type?: "dine_in" | "takeaway";
   queue_number: number | null;
   queue_date: string | null;
   payment_status: PaymentStatus;
@@ -211,7 +212,9 @@ export default function LiveOrder() {
                   </h1>
 
                   <p className="text-sm text-gray-500">
-                    Table Number {String(order.table_number).padStart(2, "0")}
+                    {order.order_type === "takeaway"
+                      ? "Takeaway"
+                      : `Dine-in · Table ${order.table_number ?? "-"}`}
                   </p>
 
                   <p className="text-sm text-gray-500">{order.customer_name}</p>
