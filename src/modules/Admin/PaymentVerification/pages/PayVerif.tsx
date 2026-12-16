@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
+import { CheckCircle2, X } from "lucide-react";
 
 const API_URL = (
   import.meta.env.VITE_API_URL ||
@@ -39,7 +40,12 @@ export default function PaymentVerificationPage() {
   const [verifyingIds, setVerifyingIds] = useState<Set<number>>(
     () => new Set(),
   );
+  const [successNotice, setSuccessNotice] = useState<{
+    customerName: string;
+    total: number;
+  } | null>(null);
   const fetchInFlight = useRef(false);
+  const successTimeout = useRef<number | null>(null);
 
   // MODAL
   const [openModal, setOpenModal] = useState(false);
@@ -105,6 +111,15 @@ export default function PaymentVerificationPage() {
     };
   }, [fetchTransactions]);
 
+  useEffect(
+    () => () => {
+      if (successTimeout.current !== null) {
+        window.clearTimeout(successTimeout.current);
+      }
+    },
+    [],
+  );
+
   const filteredTransactions = transactions.filter((item) => {
     const transactionDate = new Date(item.created_at).toLocaleDateString(
       "en-CA",
@@ -141,6 +156,20 @@ export default function PaymentVerificationPage() {
           verified_by: user.id,
         },
       });
+
+      const transaction = transactions.find((item) => item.id === id);
+      setSuccessNotice({
+        customerName: transaction?.customer_name || `Order #${id}`,
+        total: Number(transaction?.total_price || 0),
+      });
+
+      if (successTimeout.current !== null) {
+        window.clearTimeout(successTimeout.current);
+      }
+      successTimeout.current = window.setTimeout(() => {
+        setSuccessNotice(null);
+        successTimeout.current = null;
+      }, 5000);
     } catch (error) {
       console.error("Failed to verify payment:", error);
       const message = axios.isAxiosError(error)
@@ -216,6 +245,42 @@ export default function PaymentVerificationPage() {
 
   return (
     <div className="p-6 min-h-screen bg-gray-100">
+      {successNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed right-5 top-5 z-[60] flex w-[min(24rem,calc(100vw-2.5rem))] items-start gap-3 rounded-2xl border border-emerald-100 bg-white p-4 shadow-xl shadow-emerald-950/10"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+            <CheckCircle2 size={22} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold text-gray-900">Payment verified</p>
+            <p className="mt-0.5 truncate text-sm text-gray-600">
+              {successNotice.customerName} ·{" "}
+              {formatCurrency(successNotice.total)} marked as paid.
+            </p>
+            <p className="mt-2 text-xs font-medium text-emerald-700">
+              Verification completed successfully
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss success message"
+            onClick={() => {
+              setSuccessNotice(null);
+              if (successTimeout.current !== null) {
+                window.clearTimeout(successTimeout.current);
+                successTimeout.current = null;
+              }
+            }}
+            className="rounded-lg p-1 text-gray-400 transition hover:bg-gray-100 hover:text-gray-600"
+          >
+            <X size={18} />
+          </button>
+        </div>
+      )}
+
       <div className="mb-6 flex justify-end items-center gap-3">
         <label className="text-sm font-medium text-gray-700">Date</label>
 
