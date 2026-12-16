@@ -74,15 +74,12 @@ export default function CashierDashboard() {
     }
 
     try {
-      const response = await axios.get(
-        `${API_URL}/cashier/dashboard-summary`,
-        {
-          params: { date },
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
+      const response = await axios.get(`${API_URL}/cashier/dashboard-summary`, {
+        params: { date },
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
-      );
+      });
 
       const data = response.data?.data as DailySummary | undefined;
       if (
@@ -282,17 +279,23 @@ export default function CashierDashboard() {
                   <p className="text-sm font-medium text-stone-500">
                     {card.title}
                   </p>
-                  <p className={`mt-3 text-3xl font-semibold tracking-tight ${card.color} sm:text-4xl`}>
+                  <p
+                    className={`mt-3 text-3xl font-semibold tracking-tight ${card.color} sm:text-4xl`}
+                  >
                     {currency.format(Number(card.amount) || 0)}
                   </p>
                 </div>
-                <span className={`rounded-2xl ${card.iconSurface} p-3 ${card.color}`}>
+                <span
+                  className={`rounded-2xl ${card.iconSurface} p-3 ${card.color}`}
+                >
                   <Icon size={24} strokeWidth={1.8} />
                 </span>
               </div>
               <div className="mt-6 flex items-center justify-between gap-3 border-t border-stone-100 pt-4 text-sm text-stone-500">
                 <span>{card.description}</span>
-                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${card.iconSurface} ${card.color}`}>
+                <span
+                  className={`rounded-full px-3 py-1 text-xs font-semibold ${card.iconSurface} ${card.color}`}
+                >
                   {card.count} {card.count === 1 ? "order" : "orders"}
                 </span>
               </div>
@@ -304,8 +307,8 @@ export default function CashierDashboard() {
       {summary && (
         <div className="flex flex-col justify-between gap-2 rounded-2xl border border-orange-100 bg-white px-5 py-4 text-sm text-stone-600 sm:flex-row sm:items-center">
           <span>
-            {summary.total_orders} total orders recorded on this date. Unpaid totals
-            include orders that may already have been served.
+            {summary.total_orders} total orders recorded on this date. Unpaid
+            totals include orders that may already have been served.
           </span>
           <span className="text-xs text-stone-400">
             Updates automatically every 15 seconds
