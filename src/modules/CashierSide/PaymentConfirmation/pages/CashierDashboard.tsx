@@ -31,16 +31,28 @@ const currency = new Intl.NumberFormat("en-US", {
   minimumFractionDigits: 2,
 });
 
+const getDateKey = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
 export default function CashierDashboard() {
   const [summary, setSummary] = useState<DailySummary | null>(null);
+  const [selectedDate, setSelectedDate] = useState(() =>
+    getDateKey(new Date()),
+  );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
   const fetchInFlight = useRef(false);
   const hasSummary = useRef(false);
+  const selectedDateRef = useRef(selectedDate);
 
-  const fetchSummary = async () => {
+  const fetchSummary = async (date = selectedDateRef.current) => {
     if (fetchInFlight.current) return;
 
     fetchInFlight.current = true;
@@ -52,6 +64,7 @@ export default function CashierDashboard() {
 
     try {
       const response = await axios.get(`${API_URL}/cashier/dashboard-summary`, {
+        params: { date },
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -90,6 +103,14 @@ export default function CashierDashboard() {
     }
   };
 
+  const handleDateChange = (date: string) => {
+    if (!date) return;
+
+    selectedDateRef.current = date;
+    setSelectedDate(date);
+    void fetchSummary(date);
+  };
+
   useEffect(() => {
     const initialFetchId = window.setTimeout(() => {
       void fetchSummary();
@@ -119,7 +140,7 @@ export default function CashierDashboard() {
           title: "Verified payments",
           amount: summary.paid.amount,
           count: summary.paid.count,
-          description: "Payments confirmed today",
+          description: "Payments confirmed on this date",
           icon: CircleDollarSign,
           color: "text-emerald-700",
           iconSurface: "bg-emerald-50",
@@ -129,7 +150,7 @@ export default function CashierDashboard() {
           title: "Awaiting payment",
           amount: summary.unpaid.amount,
           count: summary.unpaid.count,
-          description: "Orders not yet paid today",
+          description: "Orders not yet paid on this date",
           icon: Clock3,
           color: "text-amber-700",
           iconSurface: "bg-amber-50",
@@ -173,19 +194,18 @@ export default function CashierDashboard() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="inline-flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-stone-200">
               <CalendarDays size={17} className="text-orange-300" />
-              <span>
-                {summary
-                  ? new Date(`${summary.date}T12:00:00`).toLocaleDateString(
-                      "en-US",
-                      {
-                        weekday: "long",
-                        month: "long",
-                        day: "numeric",
-                        year: "numeric",
-                      },
-                    )
-                  : "Today"}
-              </span>
+              <label className="flex items-center gap-2">
+                <span className="text-stone-300">Filter date</span>
+                <input
+                  type="date"
+                  value={selectedDate}
+                  max={getDateKey(new Date())}
+                  onChange={(event) => handleDateChange(event.target.value)}
+                  disabled={refreshing}
+                  className="rounded-lg border border-white/15 bg-white/10 px-2 py-1.5 text-sm text-white outline-none [color-scheme:dark] focus:border-orange-300 disabled:opacity-70"
+                  aria-label="Filter cashier totals by date"
+                />
+              </label>
             </div>
             <button
               type="button"
@@ -260,7 +280,7 @@ export default function CashierDashboard() {
       {summary && (
         <div className="flex flex-col justify-between gap-2 rounded-2xl border border-orange-100 bg-white px-5 py-4 text-sm text-stone-600 sm:flex-row sm:items-center">
           <span>
-            {summary.total_orders} total orders recorded today. Unpaid totals
+            {summary.total_orders} total orders recorded on this date. Unpaid totals
             include orders that may already have been served.
           </span>
           <span className="text-xs text-stone-400">
