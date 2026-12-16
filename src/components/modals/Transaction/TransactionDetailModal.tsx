@@ -32,8 +32,10 @@ export default function TransactionDetailModal({ open, setOpen, data }: Props) {
           </p>
 
           <p>
-            <span className="font-semibold">Table Number:</span>{" "}
-            {data.table_number ?? "-"}
+            <span className="font-semibold">Order Type / Table:</span>{" "}
+            {data.order_type === "takeaway"
+              ? "Takeaway"
+              : `Dine-in · Table ${data.table_number ?? "-"}`}
           </p>
 
           <p>
