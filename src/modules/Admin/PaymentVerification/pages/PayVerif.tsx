@@ -213,7 +213,7 @@ export default function PaymentVerificationPage() {
         return "Cooking";
 
       case "ready":
-        return "Served";
+        return "Ready to serve";
 
       case "served":
         return "Served";
