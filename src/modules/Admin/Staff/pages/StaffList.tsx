@@ -2,9 +2,14 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import { AiFillDelete, AiFillEdit } from "react-icons/ai";
+import { toast, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+import { parseApiError, type ApiFieldErrors } from "../../../../helpers/apiErrors";
 
 import Modal from "../../../../components/modals/Staff/StaffModal";
 import StaffModalConfirmation from "../../../../components/modals/Staff/StaffModalConfirmation";
+
+type FieldErrors = ApiFieldErrors;
 
 interface Staff {
   id: number;
@@ -25,6 +30,11 @@ const initialForm = {
   position: "",
 };
 
+const formatFieldErrors = (errors: FieldErrors) =>
+  Object.entries(errors)
+    .map(([field, messages]) => `${field.replace(/_/g, " ")}: ${messages.join(" ")}`)
+    .join(" ");
+
 export default function ListStaff() {
   const [staff, setStaff] = useState<Staff[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,6 +45,8 @@ export default function ListStaff() {
   const [currentPage, setCurrentPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [formStaff, setFormStaff] = useState(initialForm);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
+  const [formError, setFormError] = useState<string | null>(null);
   const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null);
 
   const navigate = useNavigate();
@@ -71,14 +83,25 @@ export default function ListStaff() {
   const handleChangeStaff = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
+    const field = e.target.name;
     setFormStaff({
       ...formStaff,
-      [e.target.name]: e.target.value,
+      [field]: e.target.value,
     });
+    setFieldErrors((current) => {
+      if (!current[field]) return current;
+
+      const next = { ...current };
+      delete next[field];
+      return next;
+    });
+    setFormError(null);
   };
 
   const handleOpenAddModal = () => {
     setFormStaff(initialForm);
+    setFieldErrors({});
+    setFormError(null);
     setOpenModal(true);
   };
 
@@ -87,18 +110,21 @@ export default function ListStaff() {
 
     setOpenModal(false);
     setFormStaff(initialForm);
+    setFieldErrors({});
+    setFormError(null);
   };
 
   const handleSubmitStaff = async () => {
-    if (
-      !formStaff.first_name.trim() ||
-      !formStaff.last_name.trim() ||
-      !formStaff.sex ||
-      !formStaff.phone_number.trim() ||
-      !formStaff.email.trim() ||
-      !formStaff.position.trim()
-    ) {
-      alert("Please complete all staff information.");
+    const missingFields: FieldErrors = {};
+    Object.entries(formStaff).forEach(([field, value]) => {
+      if (!value.trim()) {
+        missingFields[field] = ["This field is required."];
+      }
+    });
+
+    if (Object.keys(missingFields).length > 0) {
+      setFieldErrors(missingFields);
+      setFormError(null);
       return;
     }
 
@@ -113,17 +139,19 @@ export default function ListStaff() {
 
       setOpenModal(false);
       setFormStaff(initialForm);
+      setFieldErrors({});
+      setFormError(null);
 
       await fetchStaff();
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Failed to create staff:", error);
-
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.data ||
-        "Failed to create staff.";
-
-      alert(message);
+      const apiError = parseApiError(error);
+      setFieldErrors(apiError.fieldErrors ?? {});
+      setFormError(
+        apiError.fieldErrors
+          ? null
+          : apiError.message ?? "Could not save staff. Please try again.",
+      );
     } finally {
       setSaveLoading(false);
     }
@@ -164,15 +192,14 @@ export default function ListStaff() {
       } else {
         await fetchStaff();
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Failed to delete staff:", error);
-
-      const message =
-        error?.response?.data?.message ||
-        error?.response?.data?.data ||
-        "This staff cannot be deleted.";
-
-      alert(message);
+      const apiError = parseApiError(error);
+      toast.error(
+        apiError.fieldErrors
+          ? formatFieldErrors(apiError.fieldErrors)
+          : apiError.message ?? "Could not delete staff. Please try again.",
+      );
     } finally {
       setDeleteLoading(false);
     }
@@ -180,6 +207,15 @@ export default function ListStaff() {
 
   return (
     <>
+      <ToastContainer
+        position="top-right"
+        autoClose={5000}
+        newestOnTop
+        closeOnClick
+        pauseOnHover
+        theme="light"
+      />
+
       <div className="rounded-2xl bg-white p-6 shadow-md">
         <div className="mb-6 flex items-center justify-between">
           <div>
@@ -318,6 +354,8 @@ export default function ListStaff() {
         title="Add New Staff"
         loading={saveLoading}
         onClose={handleCloseAddModal}
+        fieldErrors={fieldErrors}
+        errorMessage={formError}
       />
 
       <StaffModalConfirmation
