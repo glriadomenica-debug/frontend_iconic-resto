@@ -52,9 +52,30 @@ const compactCurrency = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
+const getLocalDateKey = (value: string) => {
+  const date = new Date(value);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const getTodayDateKey = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
 export default function AdminDashboard() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
-  const [selectedMonth, setSelectedMonth] = useState("all");
+  const [selectedMonth, setSelectedMonth] = useState(() =>
+    getTodayDateKey().slice(0, 7),
+  );
+  const [selectedDay, setSelectedDay] = useState(getTodayDateKey);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -105,24 +126,35 @@ export default function AdminDashboard() {
     () =>
       Array.from(
         new Set(
-          transactions.map((transaction) =>
-            new Date(transaction.created_at).toISOString().slice(0, 7),
-          ),
+          [
+            ...transactions.map((transaction) =>
+              getLocalDateKey(transaction.created_at).slice(0, 7),
+            ),
+            getTodayDateKey().slice(0, 7),
+          ],
         ),
       ).sort((a, b) => b.localeCompare(a)),
     [transactions],
   );
 
   const filteredTransactions = useMemo(
-    () =>
-      selectedMonth === "all"
+    () => {
+      if (selectedDay) {
+        return transactions.filter(
+          (transaction) =>
+            getLocalDateKey(transaction.created_at) === selectedDay,
+        );
+      }
+
+      return selectedMonth === "all"
         ? transactions
         : transactions.filter(
             (transaction) =>
-              new Date(transaction.created_at).toISOString().slice(0, 7) ===
+              getLocalDateKey(transaction.created_at).slice(0, 7) ===
               selectedMonth,
-          ),
-    [selectedMonth, transactions],
+          );
+    },
+    [selectedDay, selectedMonth, transactions],
   );
 
   const totalRevenue = useMemo(
@@ -184,15 +216,17 @@ export default function AdminDashboard() {
 
   const topProducts = useMemo(() => {
     const productMap: Record<string, number> = {};
-    filteredTransactions.forEach((transaction) => {
-      transaction.transaction_details?.forEach((detail) => {
-        const productName = detail.product?.product_name;
-        if (productName) {
-          productMap[productName] =
-            (productMap[productName] || 0) + Number(detail.qty || 0);
-        }
+    filteredTransactions
+      .filter((transaction) => transaction.payment_status === "paid")
+      .forEach((transaction) => {
+        transaction.transaction_details?.forEach((detail) => {
+          const productName = detail.product?.product_name;
+          if (productName) {
+            productMap[productName] =
+              (productMap[productName] || 0) + Number(detail.qty || 0);
+          }
+        });
       });
-    });
 
     return Object.entries(productMap)
       .map(([name, total]) => ({ name, total }))
@@ -205,7 +239,7 @@ export default function AdminDashboard() {
     filteredTransactions.forEach((transaction) => {
       if (transaction.payment_status !== "paid") return;
 
-      const date = new Date(transaction.created_at).toISOString().slice(0, 10);
+      const date = getLocalDateKey(transaction.created_at);
       revenueMap[date] =
         (revenueMap[date] || 0) + Number(transaction.total_price || 0);
     });
@@ -215,9 +249,17 @@ export default function AdminDashboard() {
       .map(([date, revenue]) => ({ date, revenue }));
   }, [filteredTransactions]);
 
-  const totalTransactions = filteredTransactions.length;
-  const selectedPeriod =
-    selectedMonth === "all"
+  const totalTransactions = filteredTransactions.filter(
+    (transaction) => transaction.payment_status === "paid",
+  ).length;
+  const todayDateKey = getTodayDateKey();
+  const selectedPeriod = selectedDay
+    ? new Date(`${selectedDay}T00:00:00`).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      })
+    : selectedMonth === "all"
       ? "all recorded transactions"
       : new Date(`${selectedMonth}-01T00:00:00`).toLocaleDateString("en-US", {
           month: "long",
@@ -309,14 +351,17 @@ export default function AdminDashboard() {
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-end">
             <label className="flex flex-col gap-1.5">
               <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400">
                 Reporting period
               </span>
               <select
                 value={selectedMonth}
-                onChange={(event) => setSelectedMonth(event.target.value)}
+                onChange={(event) => {
+                  setSelectedMonth(event.target.value);
+                  setSelectedDay("");
+                }}
                 className="min-w-40 rounded-xl border border-white/10 bg-[#38312b] px-3 py-2.5 text-sm text-white outline-none transition focus:border-orange-400"
               >
                 <option value="all">All time</option>
@@ -331,6 +376,26 @@ export default function AdminDashboard() {
               </select>
             </label>
 
+            <label className="flex flex-col gap-1.5">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-stone-400">
+                Specific day
+              </span>
+              <input
+                type="date"
+                value={selectedDay}
+                max={todayDateKey}
+                onChange={(event) => {
+                  setSelectedDay(event.target.value);
+                  setSelectedMonth(
+                    event.target.value
+                      ? event.target.value.slice(0, 7)
+                      : "all",
+                  );
+                }}
+                className="min-w-40 rounded-xl border border-white/10 bg-[#38312b] px-3 py-2.5 text-sm text-white outline-none transition focus:border-orange-400"
+              />
+            </label>
+
             <div className="inline-flex w-fit items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-stone-200">
               <CalendarDays size={17} className="text-orange-300" />
               <span>{today}</span>
@@ -343,7 +408,9 @@ export default function AdminDashboard() {
         <article className="group rounded-3xl border border-orange-100 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-7">
           <div className="flex items-start justify-between">
             <div>
-              <p className="text-sm font-medium text-stone-500">Total revenue</p>
+              <p className="text-sm font-medium text-stone-500">
+                Total revenue
+              </p>
               <p className="mt-3 text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl">
                 {currency.format(totalRevenue)}
               </p>
@@ -364,7 +431,7 @@ export default function AdminDashboard() {
           <div className="flex items-start justify-between">
             <div>
               <p className="text-sm font-medium text-stone-500">
-                Total transactions
+                Paid transactions
               </p>
               <p className="mt-3 text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl">
                 {totalTransactions.toLocaleString("en-US")}
@@ -378,7 +445,7 @@ export default function AdminDashboard() {
             <span className="rounded-full bg-orange-50 p-1 text-orange-600">
               <ShoppingBag size={14} />
             </span>
-            Transactions in {selectedPeriod}
+            Verified payments in {selectedPeriod}
           </div>
         </article>
       </section>
@@ -393,8 +460,10 @@ export default function AdminDashboard() {
           </h2>
           <p className="mt-1 text-sm text-stone-500">
             Current status of orders placed{" "}
-            {selectedMonth === "all" ? "in all periods" : `in ${selectedPeriod}`}.
-            Updates every 15 seconds.
+            {selectedMonth === "all" && !selectedDay
+              ? "in all periods"
+              : `in ${selectedPeriod}`}
+            . Updates every 15 seconds.
           </p>
         </div>
 
@@ -437,13 +506,15 @@ export default function AdminDashboard() {
             <h2 className="mt-1 text-xl font-semibold text-stone-900">
               Paid and unpaid orders
             </h2>
-            <p className="mt-1 text-sm text-stone-500">
+            {/* <p className="mt-1 text-sm text-stone-500">
               Payment status by method, including served orders still awaiting
               payment.
-            </p>
+            </p> */}
           </div>
           <span className="rounded-full bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-500">
-            {selectedMonth === "all" ? "All periods" : selectedPeriod}
+            {selectedMonth === "all" && !selectedDay
+              ? "All periods"
+              : selectedPeriod}
           </span>
         </div>
 
@@ -486,14 +557,21 @@ export default function AdminDashboard() {
           <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-600">
-                The big picture
+                GRAPHICS
               </p>
               <h2 className="mt-1 text-xl font-semibold text-stone-900">
-                Revenue over time
+                {selectedDay ? "Paid revenue for this day" : "Revenue over time"}
               </h2>
+              {selectedDay && (
+                <p className="mt-1 text-sm font-medium text-stone-600">
+                  {currency.format(totalRevenue)} paid
+                </p>
+              )}
             </div>
             <span className="rounded-full bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-500">
-              {selectedMonth === "all" ? "Daily totals" : selectedPeriod}
+              {selectedMonth === "all" && !selectedDay
+                ? "Daily totals"
+                : selectedPeriod}
             </span>
           </div>
 
@@ -528,7 +606,9 @@ export default function AdminDashboard() {
                   minTickGap={24}
                 />
                 <YAxis
-                  tickFormatter={(value: number) => compactCurrency.format(value)}
+                  tickFormatter={(value: number) =>
+                    compactCurrency.format(value)
+                  }
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: "#a8a29e", fontSize: 11 }}
@@ -536,7 +616,10 @@ export default function AdminDashboard() {
                 />
                 <Tooltip
                   labelFormatter={(label) => formatDate(String(label))}
-                  formatter={(value) => [currency.format(Number(value)), "Revenue"]}
+                  formatter={(value) => [
+                    currency.format(Number(value)),
+                    "Revenue",
+                  ]}
                   contentStyle={{
                     border: "1px solid #f1eee9",
                     borderRadius: "14px",
@@ -549,7 +632,22 @@ export default function AdminDashboard() {
                   stroke="#ea580c"
                   strokeWidth={3}
                   fill="url(#revenueFill)"
-                  activeDot={{ r: 5, fill: "#ea580c", stroke: "#fff", strokeWidth: 3 }}
+                  dot={
+                    revenueData.length === 1
+                      ? {
+                          r: 5,
+                          fill: "#ea580c",
+                          stroke: "#fff",
+                          strokeWidth: 2,
+                        }
+                      : false
+                  }
+                  activeDot={{
+                    r: 5,
+                    fill: "#ea580c",
+                    stroke: "#fff",
+                    strokeWidth: 3,
+                  }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -558,7 +656,9 @@ export default function AdminDashboard() {
               <span className="mb-3 rounded-2xl bg-white p-3 text-orange-500 shadow-sm">
                 <CircleDollarSign size={23} />
               </span>
-              <p className="font-medium text-stone-700">No revenue to chart yet</p>
+              <p className="font-medium text-stone-700">
+                No revenue to chart yet
+              </p>
               <p className="mt-1 text-sm text-stone-500">
                 Transaction activity will appear here.
               </p>
@@ -575,7 +675,7 @@ export default function AdminDashboard() {
               Most ordered
             </h2>
             <p className="mt-1 text-sm text-stone-500">
-              Top dishes by quantity sold
+              Top dishes from most ordered to least ordered
             </p>
           </div>
 
@@ -620,7 +720,9 @@ export default function AdminDashboard() {
               <span className="mb-3 rounded-2xl bg-white p-3 text-orange-500 shadow-sm">
                 <ShoppingBag size={23} />
               </span>
-              <p className="font-medium text-stone-700">No dishes to rank yet</p>
+              <p className="font-medium text-stone-700">
+                No dishes to rank yet
+              </p>
               <p className="mt-1 text-sm text-stone-500">
                 Your bestsellers will show up here.
               </p>
