@@ -28,9 +28,16 @@ interface Transaction {
   id: number;
   total_price: number;
   payment_status: string;
+  payment_method: string;
+  kitchen_status: string;
   created_at: string;
   transaction_details?: TransactionDetail[];
 }
+
+const API_URL = (
+  import.meta.env.VITE_API_URL ||
+  "https://backend-iconic-resto.onrender.com/api"
+).replace(/\/+$/, "");
 
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -52,30 +59,45 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     let active = true;
+    let requestInFlight = false;
 
-    axios
-      .get(
-        "https://backend-iconic-resto.onrender.com/api/transactions/analytics",
-        {
+    const fetchTransactions = () => {
+      if (!active || requestInFlight || document.visibilityState === "hidden") {
+        return;
+      }
+
+      requestInFlight = true;
+      axios
+        .get(`${API_URL}/transactions/report`, {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
           },
-        },
-      )
-      .then((res) => {
-        if (!active) return;
+        })
+        .then((res) => {
+          if (!active) return;
 
-        setTransactions(res.data.data || []);
-      })
-      .catch((error) => {
-        console.error("Failed to fetch dashboard analytics:", error);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
+          setTransactions(Array.isArray(res.data?.data) ? res.data.data : []);
+        })
+        .catch((error) => {
+          console.error("Failed to fetch dashboard transactions:", error);
+        })
+        .finally(() => {
+          requestInFlight = false;
+          if (active) setLoading(false);
+        });
+    };
+
+    const initialFetchId = window.setTimeout(fetchTransactions, 0);
+    const intervalId = window.setInterval(fetchTransactions, 15000);
+    document.addEventListener("visibilitychange", fetchTransactions);
+    window.addEventListener("focus", fetchTransactions);
 
     return () => {
       active = false;
+      window.clearTimeout(initialFetchId);
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", fetchTransactions);
+      window.removeEventListener("focus", fetchTransactions);
     };
   }, []);
 
@@ -105,10 +127,58 @@ export default function AdminDashboard() {
 
   const totalRevenue = useMemo(
     () =>
-      filteredTransactions.reduce(
-        (sum, transaction) => sum + Number(transaction.total_price || 0),
-        0,
-      ),
+      filteredTransactions
+        .filter((transaction) => transaction.payment_status === "paid")
+        .reduce(
+          (sum, transaction) => sum + Number(transaction.total_price || 0),
+          0,
+        ),
+    [filteredTransactions],
+  );
+
+  const kitchenCounts = useMemo(
+    () => ({
+      pending: filteredTransactions.filter(
+        (transaction) => transaction.kitchen_status === "pending",
+      ).length,
+      cooking: filteredTransactions.filter(
+        (transaction) => transaction.kitchen_status === "cooking",
+      ).length,
+      ready: filteredTransactions.filter(
+        (transaction) => transaction.kitchen_status === "ready",
+      ).length,
+      served: filteredTransactions.filter(
+        (transaction) => transaction.kitchen_status === "served",
+      ).length,
+    }),
+    [filteredTransactions],
+  );
+
+  const paymentBreakdown = useMemo(
+    () =>
+      [
+        { value: "cashier_payment", label: "Cashier payment" },
+        { value: "self_payment", label: "Self payment" },
+      ].map((method) => {
+        const methodTransactions = filteredTransactions.filter(
+          (transaction) => transaction.payment_method === method.value,
+        );
+
+        return {
+          ...method,
+          paid: methodTransactions.filter(
+            (transaction) => transaction.payment_status === "paid",
+          ).length,
+          unpaid: methodTransactions.filter(
+            (transaction) => transaction.payment_status !== "paid",
+          ).length,
+          servedUnpaid: methodTransactions.filter(
+            (transaction) =>
+              transaction.payment_status !== "paid" &&
+              transaction.kitchen_status === "served",
+          ).length,
+        };
+      }),
     [filteredTransactions],
   );
 
@@ -133,6 +203,8 @@ export default function AdminDashboard() {
   const revenueData = useMemo(() => {
     const revenueMap: Record<string, number> = {};
     filteredTransactions.forEach((transaction) => {
+      if (transaction.payment_status !== "paid") return;
+
       const date = new Date(transaction.created_at).toISOString().slice(0, 10);
       revenueMap[date] =
         (revenueMap[date] || 0) + Number(transaction.total_price || 0);
@@ -166,6 +238,12 @@ export default function AdminDashboard() {
           <div className="h-36 rounded-3xl bg-white" />
           <div className="h-36 rounded-3xl bg-white" />
         </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((item) => (
+            <div key={item} className="h-32 rounded-3xl bg-white" />
+          ))}
+        </div>
+        <div className="h-60 rounded-3xl bg-white" />
         <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
           <div className="h-[390px] rounded-3xl bg-white" />
           <div className="h-[390px] rounded-3xl bg-white" />
@@ -180,6 +258,36 @@ export default function AdminDashboard() {
     day: "numeric",
   });
   const mostOrdered = Math.max(...topProducts.map((item) => item.total), 1);
+  const kitchenMetrics = [
+    {
+      label: "Pending acceptance",
+      value: kitchenCounts.pending,
+      note: "Waiting for kitchen",
+      color: "bg-amber-500",
+      surface: "bg-amber-50 text-amber-700",
+    },
+    {
+      label: "Accepted · cooking",
+      value: kitchenCounts.cooking,
+      note: "Being prepared",
+      color: "bg-blue-500",
+      surface: "bg-blue-50 text-blue-700",
+    },
+    {
+      label: "Ready to serve",
+      value: kitchenCounts.ready,
+      note: "Waiting to be served",
+      color: "bg-violet-500",
+      surface: "bg-violet-50 text-violet-700",
+    },
+    {
+      label: "Already served",
+      value: kitchenCounts.served,
+      note: "Food delivered",
+      color: "bg-emerald-500",
+      surface: "bg-emerald-50 text-emerald-700",
+    },
+  ];
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 pb-8">
@@ -273,6 +381,104 @@ export default function AdminDashboard() {
             Transactions in {selectedPeriod}
           </div>
         </article>
+      </section>
+
+      <section className="space-y-4">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-600">
+            Order tracking
+          </p>
+          <h2 className="mt-1 text-xl font-semibold text-stone-900">
+            Kitchen progress
+          </h2>
+          <p className="mt-1 text-sm text-stone-500">
+            Current status of orders placed{" "}
+            {selectedMonth === "all" ? "in all periods" : `in ${selectedPeriod}`}.
+            Updates every 15 seconds.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {kitchenMetrics.map((metric) => (
+            <article
+              key={metric.label}
+              className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-medium text-stone-600">
+                    {metric.label}
+                  </p>
+                  <p className="mt-3 text-3xl font-semibold tracking-tight text-stone-900">
+                    {metric.value.toLocaleString("en-US")}
+                  </p>
+                </div>
+                <span
+                  className={`mt-1 h-3 w-3 rounded-full ${metric.color}`}
+                  aria-hidden="true"
+                />
+              </div>
+              <p
+                className={`mt-4 inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${metric.surface}`}
+              >
+                {metric.note}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm sm:p-7">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-orange-600">
+              Payment follow-up
+            </p>
+            <h2 className="mt-1 text-xl font-semibold text-stone-900">
+              Paid and unpaid orders
+            </h2>
+            <p className="mt-1 text-sm text-stone-500">
+              Payment status by method, including served orders still awaiting
+              payment.
+            </p>
+          </div>
+          <span className="rounded-full bg-stone-50 px-3 py-1.5 text-xs font-medium text-stone-500">
+            {selectedMonth === "all" ? "All periods" : selectedPeriod}
+          </span>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {paymentBreakdown.map((method) => (
+            <article
+              key={method.value}
+              className="rounded-2xl border border-stone-100 bg-stone-50/70 p-5"
+            >
+              <h3 className="font-semibold text-stone-800">{method.label}</h3>
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                <div>
+                  <p className="text-xs text-stone-500">Paid</p>
+                  <p className="mt-1 text-2xl font-semibold text-emerald-700">
+                    {method.paid}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs text-stone-500">Unpaid</p>
+                  <p className="mt-1 text-2xl font-semibold text-amber-700">
+                    {method.unpaid}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs leading-4 text-stone-500">
+                    Served, unpaid
+                  </p>
+                  <p className="mt-1 text-2xl font-semibold text-orange-700">
+                    {method.servedUnpaid}
+                  </p>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
       </section>
 
       <section className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
