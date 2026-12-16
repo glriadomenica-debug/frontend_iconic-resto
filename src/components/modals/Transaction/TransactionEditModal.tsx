@@ -61,13 +61,17 @@ export default function TransactionEditModal({
 
         <div className="mb-4">
           <label className="block text-sm font-semibold text-gray-700 mb-1">
-            Table Number
+            Order Type / Table
           </label>
 
           <input
             type="text"
             className="border border-gray-200 bg-gray-100 rounded-lg w-full p-2.5 text-gray-500 cursor-not-allowed"
-            value={data.table_number ?? "-"}
+            value={
+              data.order_type === "takeaway"
+                ? "Takeaway"
+                : `Dine-in · Table ${data.table_number ?? "-"}`
+            }
             disabled
           />
         </div>
