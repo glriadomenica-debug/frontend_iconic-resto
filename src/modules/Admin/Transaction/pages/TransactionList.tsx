@@ -14,6 +14,14 @@ interface Transaction {
   total_price: number;
   payment_method: string;
   payment_status: string;
+  payment_verification?: {
+    verified_by: number | null;
+    verified_at: string | null;
+    user?: {
+      id: number;
+      name: string;
+    } | null;
+  } | null;
   kitchen_status: string;
   status?: string;
   created_at: string;
@@ -153,16 +161,7 @@ export default function TransactionList() {
         },
       });
 
-      setTransactions((prev) =>
-        prev.map((t) =>
-          t.id === transaction.id
-            ? {
-                ...t,
-                payment_status: "paid",
-              }
-            : t,
-        ),
-      );
+      await fetchTransactions(page);
     } catch (error: any) {
       console.log("Payment verification failed:", error);
 
@@ -232,23 +231,24 @@ export default function TransactionList() {
                 <th className="px-4 py-3">Customer</th>
                 <th className="px-4 py-3">Table Number</th>
                 <th className="px-4 py-3">Total</th>
-                <th className="px-4 py-3">Payment</th>
-                <th className="px-4 py-3">Kitchen</th>
+                <th className="px-4 py-3">Payment Verified by</th>
+                <th className="px-4 py-3">Payment Method</th>
+                <th className="px-4 py-3">Kitchen Status</th>
                 <th className="px-4 py-3">Date</th>
-                <th className="px-4 py-3">Action</th>
+                <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
 
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-gray-500">
+                  <td colSpan={9} className="py-10 text-center text-gray-500">
                     Loading transactions...
                   </td>
                 </tr>
               ) : transactions.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center text-gray-500">
+                  <td colSpan={9} className="py-10 text-center text-gray-500">
                     No transactions found.
                   </td>
                 </tr>
@@ -271,6 +271,12 @@ export default function TransactionList() {
 
                     <td className="px-4 py-3 text-gray-600">
                       {formatCurrency(t.total_price)}
+                    </td>
+
+                    <td className="px-4 py-3 text-gray-600">
+                      {t.payment_status === "paid"
+                        ? t.payment_verification?.user?.name || "Unknown"
+                        : "-"}
                     </td>
 
                     <td className="px-4 py-3">
