@@ -47,7 +47,7 @@ export default function App() {
           break;
 
         case "kasir":
-          navigate("/cashier/payment-verification");
+          navigate("/cashier/dashboard");
           break;
 
         case "dapur":
