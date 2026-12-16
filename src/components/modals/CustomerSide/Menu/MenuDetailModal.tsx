@@ -18,7 +18,8 @@ interface MenuDetailModalProps {
     id: number;
     queue_number: number | null;
     queue_date?: string | null;
-    table_number: number | string;
+    table_number: number | string | null;
+    order_type?: "dine_in" | "takeaway";
     customer_name: string;
     total_price: number;
     payment_method: string;
@@ -137,7 +138,10 @@ export default function MenuDetailModal({
             </h2>
 
             <p className="mt-1 text-sm text-gray-500">
-              Table {data.table_number ?? "-"} •{" "}
+              {data.order_type === "takeaway"
+                ? "Takeaway"
+                : `Dine-in • Table ${data.table_number ?? "-"}`}{" "}
+              •{" "}
               {data.customer_name || "Customer"}
             </p>
           </div>
