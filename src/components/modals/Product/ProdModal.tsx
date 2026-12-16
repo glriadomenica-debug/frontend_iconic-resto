@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AiFillCloseCircle } from "react-icons/ai";
+import type { ApiFieldErrors } from "../../../helpers/apiErrors";
 
 interface Category {
   id: number;
@@ -34,6 +35,8 @@ interface ProductModalProps {
   formProduct: FormProduct;
   categories: Category[];
   saving: boolean;
+  fieldErrors: ApiFieldErrors;
+  errorMessage: string | null;
 }
 
 export default function ProductModal({
@@ -47,8 +50,11 @@ export default function ProductModal({
   formProduct,
   categories,
   saving,
+  fieldErrors,
+  errorMessage,
 }: ProductModalProps) {
   const [previewImage, setPreviewImage] = useState("");
+  const [imageError, setImageError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!formProduct.image) {
@@ -66,21 +72,47 @@ export default function ProductModal({
 
   if (!openModal) return null;
 
+  const enabledSizes = Object.entries(formProduct.sizes).filter(
+    ([, data]) => data.enabled,
+  );
+  const fieldErrorClass = (field: string) =>
+    fieldErrors[field]?.length
+      ? "border-red-400 focus:border-red-500 focus:ring-red-100"
+      : "border-gray-300 focus:border-orange-500 focus:ring-orange-100";
+  const formatFieldLabel = (field: string) => {
+    if (field === "category_id") return "Category";
+    if (field === "product_name") return "Product Name";
+    if (field === "image") return "Product Image";
+    if (field === "sizes") return "Sizes";
+
+    const sizeError = field.match(/^sizes\.(\d+)\.(size|price|stock)$/);
+    if (sizeError) {
+      const size = enabledSizes[Number(sizeError[1])]?.[0];
+      const sizeLabel = size ?? `Size ${Number(sizeError[1]) + 1}`;
+      const fieldLabel =
+        sizeError[2].charAt(0).toUpperCase() + sizeError[2].slice(1);
+      return `${sizeLabel} ${fieldLabel}`;
+    }
+
+    return field.replace(/_/g, " ");
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
 
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      alert("Please select a valid image file.");
+      setImageError("Choose a valid image file.");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      alert("Image size must not exceed 5MB.");
+      setImageError("Choose an image smaller than 5 MB.");
       return;
     }
 
+    setImageError(null);
     handleImageChange(file);
   };
 
@@ -107,6 +139,33 @@ export default function ProductModal({
           </button>
         </div>
 
+        {(errorMessage ||
+          Object.keys(fieldErrors).length > 0 ||
+          imageError) && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="mx-6 mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"
+          >
+            <p className="font-semibold">
+              {errorMessage || "Please review the highlighted information."}
+            </p>
+            {Object.keys(fieldErrors).length > 0 && (
+              <ul className="mt-2 list-inside list-disc space-y-1">
+                {Object.entries(fieldErrors).map(([field, messages]) => (
+                  <li key={field}>
+                    <span className="font-medium">
+                      {formatFieldLabel(field)}:
+                    </span>{" "}
+                    {messages.join(" ")}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {imageError && <p className="mt-2">{imageError}</p>}
+          </div>
+        )}
+
         {/* Form */}
         <div className="space-y-5 px-6 py-6">
           {/* Category */}
@@ -120,7 +179,8 @@ export default function ProductModal({
               value={formProduct.category_id}
               onChange={handleChange}
               disabled={saving}
-              className="w-full rounded-xl border border-gray-300 px-4 py-2.5 outline-none focus:border-orange-500"
+              aria-invalid={Boolean(fieldErrors.category_id?.length)}
+              className={`w-full rounded-xl border px-4 py-2.5 outline-none ${fieldErrorClass("category_id")}`}
             >
               <option value={0}>Select Category</option>
 
@@ -144,8 +204,9 @@ export default function ProductModal({
               value={formProduct.product_name}
               onChange={handleChange}
               disabled={saving}
+              aria-invalid={Boolean(fieldErrors.product_name?.length)}
               placeholder="Enter product name"
-              className="w-full rounded-xl border border-gray-300 px-4 py-2.5 outline-none focus:border-orange-500"
+              className={`w-full rounded-xl border px-4 py-2.5 outline-none ${fieldErrorClass("product_name")}`}
             />
           </div>
 
@@ -160,7 +221,8 @@ export default function ProductModal({
               accept="image/*"
               onChange={handleFileChange}
               disabled={saving}
-              className="w-full rounded-xl border border-gray-300 px-4 py-2.5 text-sm"
+              aria-invalid={Boolean(fieldErrors.image?.length) || Boolean(imageError)}
+              className={`w-full rounded-xl border px-4 py-2.5 text-sm ${fieldErrorClass("image")}`}
             />
 
             {previewImage && (
@@ -181,55 +243,69 @@ export default function ProductModal({
             </label>
 
             <div className="space-y-3">
-              {(["Small", "Medium", "Large"] as SizeName[]).map((size) => (
-                <div
-                  key={size}
-                  className="flex items-center gap-3 rounded-xl border border-gray-200 p-3"
-                >
-                  <input
-                    type="checkbox"
-                    checked={formProduct.sizes[size].enabled}
-                    onChange={() => handleSizeToggle(size)}
-                    disabled={saving}
-                    className="h-4 w-4"
-                  />
+              {(["Small", "Medium", "Large"] as SizeName[]).map((size) => {
+                const sizeIndex = enabledSizes.findIndex(
+                  ([enabledSize]) => enabledSize === size,
+                );
+                const priceErrorKey = `sizes.${sizeIndex}.price`;
+                const stockErrorKey = `sizes.${sizeIndex}.stock`;
 
-                  <span className="w-20 text-sm font-medium">{size}</span>
+                return (
+                  <div
+                    key={size}
+                    className="flex items-center gap-3 rounded-xl border border-gray-200 p-3"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={formProduct.sizes[size].enabled}
+                      onChange={() => handleSizeToggle(size)}
+                      disabled={saving}
+                      className="h-4 w-4"
+                    />
 
-                  <div className="grid flex-1 grid-cols-2 gap-2">
-                    <div>
-                      <label className="mb-1 block text-xs text-gray-500">
-                        Price
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        name={`${size.toLowerCase()}_price`}
-                        value={formProduct.sizes[size].price}
-                        onChange={handleChange}
-                        disabled={!formProduct.sizes[size].enabled || saving}
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-orange-500"
-                      />
-                    </div>
-                    <div>
-                      <label className="mb-1 block text-xs text-gray-500">
-                        Stock
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="1"
-                        name={`${size.toLowerCase()}_stock`}
-                        value={formProduct.sizes[size].stock}
-                        onChange={handleChange}
-                        disabled={!formProduct.sizes[size].enabled || saving}
-                        className="w-full rounded-lg border border-gray-300 px-3 py-2 outline-none focus:border-orange-500"
-                      />
+                    <span className="w-20 text-sm font-medium">{size}</span>
+
+                    <div className="grid flex-1 grid-cols-2 gap-2">
+                      <div>
+                        <label className="mb-1 block text-xs text-gray-500">
+                          Price
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          name={`${size.toLowerCase()}_price`}
+                          value={formProduct.sizes[size].price}
+                          onChange={handleChange}
+                          disabled={!formProduct.sizes[size].enabled || saving}
+                          aria-invalid={Boolean(
+                            fieldErrors[priceErrorKey]?.length,
+                          )}
+                          className={`w-full rounded-lg border px-3 py-2 outline-none ${fieldErrorClass(priceErrorKey)}`}
+                        />
+                      </div>
+                      <div>
+                        <label className="mb-1 block text-xs text-gray-500">
+                          Stock
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          step="1"
+                          name={`${size.toLowerCase()}_stock`}
+                          value={formProduct.sizes[size].stock}
+                          onChange={handleChange}
+                          disabled={!formProduct.sizes[size].enabled || saving}
+                          aria-invalid={Boolean(
+                            fieldErrors[stockErrorKey]?.length,
+                          )}
+                          className={`w-full rounded-lg border px-3 py-2 outline-none ${fieldErrorClass(stockErrorKey)}`}
+                        />
+                      </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
