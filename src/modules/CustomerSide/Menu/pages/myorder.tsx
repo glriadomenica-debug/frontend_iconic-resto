@@ -23,7 +23,8 @@ interface Order {
   id: number;
   queue_number: number | null;
   queue_date: string | null;
-  table_number: number | string;
+  table_number: number | string | null;
+  order_type?: "dine_in" | "takeaway";
   customer_name: string;
   total_price: number;
   payment_method: string;
@@ -153,7 +154,9 @@ export default function MyOrdersPage() {
                   </h2>
 
                   <p className="text-md text-gray-500 mt-1">
-                    Table {order.table_number}
+                    {order.order_type === "takeaway"
+                      ? "Takeaway"
+                      : `Dine-in · Table ${order.table_number ?? "-"}`}
                   </p>
 
                   <p className="text-md text-gray-500">{order.customer_name}</p>
