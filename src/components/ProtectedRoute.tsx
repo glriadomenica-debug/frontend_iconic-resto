@@ -19,7 +19,12 @@ export default function ProtectedRoute({
   }
 
   // role tidak sesuai
-  if (!allowedRoles.includes(user?.role?.name)) {
+  const userRole = user?.role?.name?.trim().toLowerCase();
+  const normalizedAllowedRoles = allowedRoles.map((role) =>
+    role.trim().toLowerCase(),
+  );
+
+  if (!userRole || !normalizedAllowedRoles.includes(userRole)) {
     return <Navigate to="/login" />;
   }
 
