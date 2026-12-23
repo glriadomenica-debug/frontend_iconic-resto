@@ -4,7 +4,7 @@ import { FaCartPlus } from "react-icons/fa";
 import { Search, X } from "lucide-react";
 import MenuDetailModal from "../../../../components/modals/CustomerSide/Menu/MenuDetailModal";
 
-const API_URL = "https://backend-iconic-resto.onrender.com";
+const API_URL = "http://localhost:8000"; // Replace with your API URL
 const ADMIN_WHATSAPP_PHONE = "628211695844";
 
 interface Category {
@@ -40,9 +40,7 @@ export default function MenuPage() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [checkoutError, setCheckoutError] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("cashier_payment");
-  const [orderType, setOrderType] = useState<"dine_in" | "takeaway">(
-    "dine_in",
-  );
+  const [orderType, setOrderType] = useState<"dine_in" | "takeaway">("dine_in");
   const [customerName, setCustomerName] = useState("");
   const [tableNumber, setTableNumber] = useState("");
   const [selectedTransaction, setSelectedTransaction] = useState<any>(null);
@@ -523,8 +521,8 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
                 {searchTerm.trim()
                   ? `No menu items match "${searchTerm.trim()}".`
                   : selectedCategory !== null
-                  ? "No products found in this category."
-                  : "No products found."}
+                    ? "No products found in this category."
+                    : "No products found."}
               </p>
             </div>
           )}
@@ -585,10 +583,12 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
           <div className="mb-4">
             <p className="text-sm font-medium text-gray-700">Order Type</p>
             <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl bg-gray-100 p-1">
-              {([
-                { value: "dine_in", label: "Dine-in" },
-                { value: "takeaway", label: "Takeaway" },
-              ] as const).map((option) => (
+              {(
+                [
+                  { value: "dine_in", label: "Dine-in" },
+                  { value: "takeaway", label: "Takeaway" },
+                ] as const
+              ).map((option) => (
                 <button
                   key={option.value}
                   type="button"
@@ -600,8 +600,8 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
                   }}
                   className={`rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                     orderType === option.value
-                      ? "bg-white text-orange-600 shadow-sm"
-                      : "text-gray-500 hover:text-gray-800"
+                      ? "bg-white text-orange-600 shadow-sm cursor-pointer"
+                      : "text-gray-500 hover:text-gray-800 cursor-pointer"
                   }`}
                 >
                   {option.label}
@@ -723,7 +723,7 @@ Mohon kirim nomor rekening untuk pembayaran. Terima kasih.`;
             <select
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value)}
-              className="mt-2 w-full rounded-xl border border-gray-300 p-3 outline-none focus:ring-2 focus:ring-orange-400"
+              className="cursor-pointer mt-2 w-full rounded-xl border border-gray-300 p-3 outline-none focus:ring-2 focus:ring-orange-400"
             >
               <option value="cashier_payment">Cashier Payment</option>
 

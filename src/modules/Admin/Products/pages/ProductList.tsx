@@ -84,7 +84,7 @@ export default function ListProduct() {
   const hasLoadedProducts = useRef(false);
 
   const navigate = useNavigate();
-  const API_URL = "https://backend-iconic-resto.onrender.com";
+  const API_URL = "http://localhost:8000"; // Ganti dengan URL API Anda
   const fetchProduct = async () => {
     if (hasLoadedProducts.current) {
       setRefreshing(true);
@@ -345,7 +345,7 @@ export default function ListProduct() {
       setFormError(
         apiError.fieldErrors
           ? null
-          : apiError.message ?? "Could not save product. Please try again.",
+          : (apiError.message ?? "Could not save product. Please try again."),
       );
     } finally {
       setSaving(false);
@@ -363,9 +363,7 @@ export default function ListProduct() {
 
       setSelectedId(null);
       setOpenModalDelete(false);
-      setProduct((current) =>
-        current.filter((item) => item.id !== selectedId),
-      );
+      setProduct((current) => current.filter((item) => item.id !== selectedId));
       toast.success("Product deleted.");
 
       if (product.length === 1 && currentPage > 1) {
@@ -447,10 +445,7 @@ export default function ListProduct() {
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             {refreshing && (
-              <span
-                role="status"
-                className="text-sm text-gray-500"
-              >
+              <span role="status" className="text-sm text-gray-500">
                 Updating products…
               </span>
             )}
@@ -491,7 +486,7 @@ export default function ListProduct() {
                   setSelectedCategoryId(value ? Number(value) : null);
                   setCurrentPage(1);
                 }}
-                className="w-full rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-700 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-400 sm:w-56"
+                className="w-full  cursor-pointer rounded-xl border border-gray-300 bg-white px-4 py-2.5 text-sm text-gray-700 outline-none focus:border-orange-400 focus:ring-2 focus:ring-orange-400 sm:w-56"
               >
                 <option value="">All Categories</option>
                 {Categories.map((category) => (
@@ -580,7 +575,7 @@ export default function ListProduct() {
                       <div className="space-y-1">
                         {item.sizes?.map((size) => (
                           <div key={size.id}>
-                            {size.size}: {size.stock} in stock
+                            {size.size}: {size.stock}
                           </div>
                         ))}
                       </div>

@@ -180,7 +180,7 @@ export default function TransactionReport() {
 
       const res = await axios({
         method: "GET",
-        url: "https://backend-iconic-resto.onrender.com/api/transactions/report",
+        url: "http://localhost:8000/api/transactions/report",
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -1400,7 +1400,7 @@ export default function TransactionReport() {
           </h1>
 
           <p className="text-sm text-gray-500 mt-1">
-            View transaction, payment, revenue, and product sales reports.
+            View transaction, payment, revenue and product sales reports
           </p>
         </div>
 
@@ -1424,7 +1424,7 @@ export default function TransactionReport() {
               <button
                 type="button"
                 onClick={() => handleExport("pdf")}
-                className="w-full text-left px-4 py-3 hover:bg-gray-100 transition text-sm font-medium text-gray-700"
+                className="cursor-pointer w-full text-left px-4 py-3 hover:bg-gray-100 transition text-sm font-medium text-gray-700"
               >
                 📄 Export PDF
               </button>
@@ -1432,7 +1432,7 @@ export default function TransactionReport() {
               <button
                 type="button"
                 onClick={() => handleExport("excel")}
-                className="w-full text-left px-4 py-3 hover:bg-gray-100 transition text-sm font-medium text-gray-700"
+                className="cursor-pointer w-full text-left px-4 py-3 hover:bg-gray-100 transition text-sm font-medium text-gray-700"
               >
                 📊 Export Excel
               </button>
@@ -1440,7 +1440,7 @@ export default function TransactionReport() {
               <button
                 type="button"
                 onClick={() => handleExport("csv")}
-                className="w-full text-left px-4 py-3 hover:bg-gray-100 transition text-sm font-medium text-gray-700"
+                className="cursor-pointer w-full text-left px-4 py-3 hover:bg-gray-100 transition text-sm font-medium text-gray-700"
               >
                 📋 Export CSV
               </button>
@@ -1459,7 +1459,7 @@ export default function TransactionReport() {
             <select
               value={filterType}
               onChange={(e) => setFilterType(e.target.value as FilterType)}
-              className="border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
+              className="cursor-pointer border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
             >
               <option value="monthly">Monthly</option>
 
@@ -1479,7 +1479,7 @@ export default function TransactionReport() {
                 <select
                   value={selectedMonth}
                   onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                  className="border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
+                  className="cursor-pointer border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
                 >
                   {Array.from(
                     {
@@ -1502,7 +1502,7 @@ export default function TransactionReport() {
                 <select
                   value={selectedYear}
                   onChange={(e) => setSelectedYear(Number(e.target.value))}
-                  className="border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
+                  className=" cursor-pointer border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
                 >
                   {Array.from(
                     {
@@ -1539,7 +1539,7 @@ export default function TransactionReport() {
                       startDate: e.target.value,
                     }))
                   }
-                  className="border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
+                  className="cursor-pointer border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
                 />
               </div>
 
@@ -1561,7 +1561,7 @@ export default function TransactionReport() {
                       endDate: e.target.value,
                     }))
                   }
-                  className="border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
+                  className="cursor-pointer border border-gray-300 rounded-lg px-3 py-2.5 outline-none focus:ring-2 focus:ring-orange-400"
                 />
               </div>
 
@@ -1743,7 +1743,9 @@ export default function TransactionReport() {
                       <th className="text-left py-3 px-3">Date</th>
                       <th className="text-left py-3 px-3">Queue</th>
                       <th className="text-left py-3 px-3">Customer</th>
-                      <th className="text-center py-3 px-3">Order Type / Table</th>
+                      <th className="text-center py-3 px-3">
+                        Order Type / Table
+                      </th>
                       <th className="text-right py-3 px-3">Total</th>
                       <th className="text-left py-3 px-3">Payment</th>
                       <th className="text-center py-3 px-3">Payment Status</th>

@@ -4,7 +4,10 @@ import { useNavigate } from "react-router-dom";
 import { AiFillDelete, AiFillEdit } from "react-icons/ai";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import { parseApiError, type ApiFieldErrors } from "../../../../helpers/apiErrors";
+import {
+  parseApiError,
+  type ApiFieldErrors,
+} from "../../../../helpers/apiErrors";
 
 import Modal from "../../../../components/modals/Staff/StaffModal";
 import StaffModalConfirmation from "../../../../components/modals/Staff/StaffModalConfirmation";
@@ -32,7 +35,10 @@ const initialForm = {
 
 const formatFieldErrors = (errors: FieldErrors) =>
   Object.entries(errors)
-    .map(([field, messages]) => `${field.replace(/_/g, " ")}: ${messages.join(" ")}`)
+    .map(
+      ([field, messages]) =>
+        `${field.replace(/_/g, " ")}: ${messages.join(" ")}`,
+    )
     .join(" ");
 
 export default function ListStaff() {
@@ -57,7 +63,7 @@ export default function ListStaff() {
       setLoading(true);
 
       const res = await axios.get(
-        `https://backend-iconic-resto.onrender.com/api/staff?page=${currentPage}`,
+        `http://localhost:8000/api/staff?page=${currentPage}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -131,7 +137,7 @@ export default function ListStaff() {
     try {
       setSaveLoading(true);
 
-      await axios.post("https://backend-iconic-resto.onrender.com/api/staff", formStaff, {
+      await axios.post("http://localhost:8000/api/staff", formStaff, {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -150,7 +156,7 @@ export default function ListStaff() {
       setFormError(
         apiError.fieldErrors
           ? null
-          : apiError.message ?? "Could not save staff. Please try again.",
+          : (apiError.message ?? "Could not save staff. Please try again."),
       );
     } finally {
       setSaveLoading(false);
@@ -176,7 +182,7 @@ export default function ListStaff() {
       setDeleteLoading(true);
 
       await axios.delete(
-        `https://backend-iconic-resto.onrender.com/api/staff/${selectedStaff.id}`,
+        `http://localhost:8000/api/staff/${selectedStaff.id}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -198,7 +204,7 @@ export default function ListStaff() {
       toast.error(
         apiError.fieldErrors
           ? formatFieldErrors(apiError.fieldErrors)
-          : apiError.message ?? "Could not delete staff. Please try again.",
+          : (apiError.message ?? "Could not delete staff. Please try again."),
       );
     } finally {
       setDeleteLoading(false);

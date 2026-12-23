@@ -48,7 +48,7 @@ export default function EditUser() {
       setLoading(true);
 
       const response = await axios.get(
-        `https://backend-iconic-resto.onrender.com/api/users/${id}`,
+        `http://localhost:8000/api/users/${id}`,
         {
           headers: {
             Authorization: `Bearer ${localStorage.getItem("token")}`,
@@ -120,7 +120,7 @@ export default function EditUser() {
       }
 
       const response = await axios.put(
-        `https://backend-iconic-resto.onrender.com/api/users/${id}`,
+        `http://localhost:8000/api/users/${id}`,
         data,
         {
           headers: {
@@ -330,7 +330,7 @@ export default function EditUser() {
                 absolute right-3 top-1/2
                 -translate-y-1/2
                 text-gray-400
-                hover:text-gray-600
+                hover:text-gray-600 cursor-pointer
               "
             >
               {showPassword ? (
@@ -379,7 +379,7 @@ export default function EditUser() {
                 absolute right-3 top-1/2
                 -translate-y-1/2
                 text-gray-400
-                hover:text-gray-600
+                hover:text-gray-600 cursor-pointer
               "
             >
               {showConfirmPassword ? (

@@ -43,7 +43,7 @@ export default function EditProduct() {
     try {
       const response = await axios({
         method: "GET",
-        url: "https://backend-iconic-resto.onrender.com/api/products/" + id,
+        url: "http://localhost:8000/api/products/" + id,
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -60,7 +60,7 @@ export default function EditProduct() {
     try {
       const response = await axios({
         method: "GET",
-        url: "https://backend-iconic-resto.onrender.com/api/categories",
+        url: "http://localhost:8000/api/categories",
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },
@@ -81,7 +81,7 @@ export default function EditProduct() {
     try {
       const response = await axios({
         method: "PUT",
-        url: "https://backend-iconic-resto.onrender.com/api/products/" + id,
+        url: "http://localhost:8000/api/products/" + id,
         headers: {
           Authorization: `Bearer ${localStorage.getItem("token")}`,
         },

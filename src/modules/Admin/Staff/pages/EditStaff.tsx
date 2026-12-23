@@ -36,7 +36,7 @@ export default function EditStaff() {
       setLoading(true);
 
       const response = await axios.get(
-        `https://backend-iconic-resto.onrender.com/api/staff/${id}`,
+        `http://localhost:8000/api/staff/${id}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,
@@ -94,7 +94,7 @@ export default function EditStaff() {
     try {
       setSaving(true);
 
-      await axios.put(`https://backend-iconic-resto.onrender.com/api/staff/${id}`, formStaff, {
+      await axios.put(`http://localhost:8000/api/staff/${id}`, formStaff, {
         headers: {
           Authorization: `Bearer ${token}`,
         },

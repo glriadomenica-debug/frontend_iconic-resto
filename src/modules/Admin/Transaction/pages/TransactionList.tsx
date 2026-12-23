@@ -73,7 +73,7 @@ export default function TransactionList() {
 
       const res = await axios({
         method: "GET",
-        url: `https://backend-iconic-resto.onrender.com/api/transactions?page=${pageNumber}`,
+        url: `http://localhost:8000/api/transactions?page=${pageNumber}`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -96,7 +96,7 @@ export default function TransactionList() {
     try {
       const res = await axios({
         method: "GET",
-        url: `https://backend-iconic-resto.onrender.com/api/transactions/${id}`,
+        url: `http://localhost:8000/api/transactions/${id}`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -127,7 +127,7 @@ export default function TransactionList() {
 
       await axios({
         method: "DELETE",
-        url: `https://backend-iconic-resto.onrender.com/api/transactions/${deleteData.id}`,
+        url: `http://localhost:8000/api/transactions/${deleteData.id}`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -152,7 +152,7 @@ export default function TransactionList() {
     try {
       await axios({
         method: "POST",
-        url: `https://backend-iconic-resto.onrender.com/api/payment-verifications/${transaction.id}`,
+        url: `http://localhost:8000/api/payment-verifications/${transaction.id}`,
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -177,7 +177,7 @@ export default function TransactionList() {
 
     try {
       await axios.put(
-        `https://backend-iconic-resto.onrender.com/api/transactions/${editData.id}`,
+        `http://localhost:8000/api/transactions/${editData.id}`,
         {
           customer_name: editData.customer_name,
         },
@@ -269,7 +269,7 @@ export default function TransactionList() {
                     <td className="px-4 py-3 text-gray-600">
                       {t.order_type === "takeaway"
                         ? "Takeaway"
-                        : t.table_number ?? "-"}
+                        : (t.table_number ?? "-")}
                     </td>
 
                     <td className="px-4 py-3 text-gray-600">
