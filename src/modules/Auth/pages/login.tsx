@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast, ToastContainer } from "react-toastify";
 
 interface formLogin {
@@ -10,12 +10,20 @@ interface formLogin {
 
 export default function App() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [form, setForm] = useState<formLogin>({
     email: "",
     password: "",
   });
 
   const [loading, setLoading] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (location.state?.sessionExpired) {
+      toast.error("Your session has expired. Please log in again.");
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location.pathname, location.state, navigate]);
 
   const handleChange = (event: any) => {
     //event - adalah event listener
@@ -31,7 +39,7 @@ export default function App() {
     try {
       const response = await axios({
         method: "POST",
-        url : "https://backend-iconic-resto.onrender.com/api/auth/login",
+        url: "http://localhost:8000/api/auth/login",
         data: form,
       });
       const { token, user } = response.data.data;
