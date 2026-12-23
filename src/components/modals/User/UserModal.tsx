@@ -82,7 +82,7 @@ export default function Modal({
               rounded-full p-1.5
               text-gray-400 transition
               hover:bg-gray-100 hover:text-gray-600
-              disabled:cursor-not-allowed
+              disabled:cursor-not-allowed cursor-pointer
             "
           >
             <AiFillCloseCircle className="text-2xl" />
@@ -184,11 +184,11 @@ export default function Modal({
                   absolute right-3 top-1/2
                   -translate-y-1/2
                   text-gray-400
-                  hover:text-gray-600
+                  hover:text-gray-600 cursor-pointer
                 "
               >
                 {showPassword ? (
-                  <AiOutlineEyeInvisible className="text-xl" />
+                  <AiOutlineEyeInvisible className=" text-xl" />
                 ) : (
                   <AiOutlineEye className="text-xl" />
                 )}
@@ -236,7 +236,7 @@ export default function Modal({
                   absolute right-3 top-1/2
                   -translate-y-1/2
                   text-gray-400
-                  hover:text-gray-600
+                  hover:text-gray-600 cursor-pointer
                 "
               >
                 {showConfirmPassword ? (
@@ -271,7 +271,7 @@ export default function Modal({
                 outline-none transition
                 focus:border-orange-500
                 focus:ring-2 focus:ring-orange-100
-                disabled:bg-gray-100
+                disabled:bg-gray-100 cursor-pointer
               "
             >
               <option value="" disabled>
@@ -304,7 +304,7 @@ export default function Modal({
               text-gray-700
               transition hover:bg-gray-100
               disabled:cursor-not-allowed
-              disabled:opacity-50
+              disabled:opacity-50 cursor-pointer
             "
           >
             Cancel
@@ -327,7 +327,7 @@ export default function Modal({
               focus:ring-2
               focus:ring-orange-300
               disabled:cursor-not-allowed
-              disabled:bg-orange-300
+              disabled:bg-orange-300 cursor-pointer
             "
           >
             {loading ? (

@@ -24,7 +24,10 @@ export default function HeaderAdmin({ setSidebarOpen }: HeaderProps) {
         {/* Left */}
         <div className="flex items-center gap-3 lg:gap-8 min-w-0">
           {/* Menu Mobile */}
-          <button className="lg:hidden" onClick={() => setSidebarOpen(true)}>
+          <button
+            className="lg:hidden cursor-pointer"
+            onClick={() => setSidebarOpen(true)}
+          >
             <IoMenuOutline className="text-3xl text-gray-700" />
           </button>
 

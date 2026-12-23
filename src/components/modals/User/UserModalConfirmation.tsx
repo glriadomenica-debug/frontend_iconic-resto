@@ -88,7 +88,7 @@ export default function UserModalConfirmation({
               text-gray-700
               transition hover:bg-gray-100
               disabled:cursor-not-allowed
-              disabled:opacity-50
+              disabled:opacity-50 cursor-pointer
             "
           >
             <AiFillCloseCircle className="text-lg" />
@@ -112,7 +112,7 @@ export default function UserModalConfirmation({
               focus:ring-2
               focus:ring-red-300
               disabled:cursor-not-allowed
-              disabled:bg-red-300
+              disabled:bg-red-300 cursor-pointer
             "
           >
             {loading ? (

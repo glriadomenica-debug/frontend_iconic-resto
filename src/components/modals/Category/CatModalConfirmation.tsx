@@ -32,9 +32,14 @@ export default function CategoryModalConfirmation({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"      onClick={handleClose}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      onClick={handleClose}
+    >
       <div
-        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()} >
+        className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex justify-center">
           <div className="flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
             <AiFillDelete className="text-3xl text-red-600" />
@@ -49,13 +54,21 @@ export default function CategoryModalConfirmation({
 
         <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-center">
           <button
-            type="button" onClick={handleClose} disabled={loading}
-            className="flex items-center justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100  disabled:cursor-not-allowed disabled:opacity-50" >
+            type="button"
+            onClick={handleClose}
+            disabled={loading}
+            className="flex items-center cursor-pointer justify-center gap-2 rounded-lg border border-gray-300 bg-white px-5 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-100  disabled:cursor-not-allowed disabled:opacity-50"
+          >
             <AiFillCloseCircle className="text-lg" />
             Cancel
           </button>
 
-          <button type="button" onClick={handleSubmit} disabled={loading} className="flex items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:bg-red-300" >
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={loading}
+            className="flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-300 disabled:cursor-not-allowed disabled:bg-red-300"
+          >
             {loading ? (
               <>
                 <div className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
