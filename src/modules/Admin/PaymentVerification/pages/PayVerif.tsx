@@ -4,8 +4,7 @@ import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
 const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  "https://backend-iconic-resto.onrender.com/api"
+  import.meta.env.VITE_API_URL || "http://localhost:8000/api"
 ).replace(/\/+$/, "");
 
 interface TransactionDetail {
@@ -61,29 +60,52 @@ export default function PaymentVerificationPage() {
   };
 
   const fetchTransactions = useCallback(async () => {
-    if (fetchInFlight.current) return;
+    const token = localStorage.getItem("token");
+    if (!token || fetchInFlight.current) return;
 
     fetchInFlight.current = true;
     try {
-      const res = await axios({
-        method: "GET",
-        url: `${API_URL}/transactions`,
+      const res = await axios.get(`${API_URL}/transactions`, {
         headers: {
           Authorization: `Bearer ${token}`,
+          Accept: "application/json",
         },
       });
 
       const filtered = res.data.data.data.filter(
         (item: Transaction) => item.payment_status !== undefined,
       );
-
       setTransactions(filtered);
     } catch (error) {
       console.error("Failed to refresh payment transactions:", error);
     } finally {
       fetchInFlight.current = false;
     }
-  }, [token]);
+  }, []);
+  // const fetchTransactions = useCallback(async () => {
+  //   if (fetchInFlight.current) return;
+
+  //   fetchInFlight.current = true;
+  //   try {
+  //     const res = await axios({
+  //       method: "GET",
+  //       url: `${API_URL}/transactions`,
+  //       headers: {
+  //         Authorization: `Bearer ${token}`,
+  //       },
+  //     });
+
+  //     const filtered = res.data.data.data.filter(
+  //       (item: Transaction) => item.payment_status !== undefined,
+  //     );
+
+  //     setTransactions(filtered);
+  //   } catch (error) {
+  //     console.error("Failed to refresh payment transactions:", error);
+  //   } finally {
+  //     fetchInFlight.current = false;
+  //   }
+  // }, [token]);
 
   useEffect(() => {
     const initialFetchId = window.setTimeout(() => {
@@ -242,7 +264,7 @@ export default function PaymentVerificationPage() {
           type="date"
           value={filterDate}
           onChange={(e) => setFilterDate(e.target.value)}
-          className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-orange-400"
+          className="cursor-pointer border border-gray-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-orange-400"
         />
 
         <label className="text-sm font-medium text-gray-700">
@@ -252,7 +274,7 @@ export default function PaymentVerificationPage() {
         <select
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value)}
-          className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-orange-400"
+          className="cursor-pointer border border-gray-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-orange-400"
         >
           <option value="all">All</option>
           <option value="paid">Already Paid</option>
@@ -401,7 +423,7 @@ export default function PaymentVerificationPage() {
 
               <button
                 onClick={() => setOpenModal(false)}
-                className="text-red-500 font-bold text-xl"
+                className="cursor-pointertext-red-500 font-bold text-xl"
               >
                 ✕
               </button>

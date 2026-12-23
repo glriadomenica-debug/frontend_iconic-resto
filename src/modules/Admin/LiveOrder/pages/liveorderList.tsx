@@ -46,7 +46,7 @@ export default function LiveOrder() {
   //Fetch Kitchen orders
   const fetchOrders = useCallback(async () => {
     try {
-      const res = await axios.get("https://backend-iconic-resto.onrender.com/api/kitchen/orders", {
+      const res = await axios.get("http://localhost:8000/api/kitchen/orders", {
         headers: {
           Authorization: `Bearer ${token}`,
         },
@@ -94,7 +94,7 @@ export default function LiveOrder() {
   const acceptOrder = async (id: number) => {
     try {
       await axios.put(
-        `https://backend-iconic-resto.onrender.com/api/transactions/${id}`,
+        `http://localhost:8000/api/transactions/${id}`,
         {
           kitchen_status: "cooking",
         },
@@ -115,7 +115,7 @@ export default function LiveOrder() {
   const finishOrder = async (id: number) => {
     try {
       await axios.put(
-        `https://backend-iconic-resto.onrender.com/api/transactions/${id}`,
+        `http://localhost:8000/api/transactions/${id}`,
         {
           kitchen_status: "ready",
         },
@@ -135,7 +135,7 @@ export default function LiveOrder() {
   const serveOrder = async (id: number) => {
     try {
       await axios.put(
-        `https://backend-iconic-resto.onrender.com/api/transactions/${id}`,
+        `http://localhost:8000/api/transactions/${id}`,
         {
           kitchen_status: "served",
         },
@@ -191,7 +191,7 @@ export default function LiveOrder() {
           type="date"
           value={filterDate}
           onChange={(e) => setFilterDate(e.target.value)}
-          className="border border-gray-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-orange-400"
+          className="cursor-pointer border border-gray-300 rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-orange-400"
         />
       </div>
 
