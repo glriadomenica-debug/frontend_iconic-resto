@@ -1,0 +1,8 @@
+- Iha Lista emprestimu fó sai deit sira ne'ebe empresta (tuir kada fulan)
+- Se atu haree tomak ba sira ne'ebe seidauk selu / selu ona iha menu seluk ka kria button ida hodi fo sai no haree sira nebe empresta nia status (paid/not yet paid).
+- Relatoriu emprestimu nian seidauk tuir lolos husi table emprestimu
+
+Labadain API KEY : 
+labadain-lix-r361-Gclix2UsmVuSTDvP3GEZszANLb-O6h8YJIjSeRCrRqE
+
+postgresql://c_htm_pgsql_user:1tEtUrD74ZQCbwNW20Di7IbTzeiptCYl@dpg-dci6rj0u01pc73c5cvk0-a.singapore-postgres.render.com/c_htm_pgsql
