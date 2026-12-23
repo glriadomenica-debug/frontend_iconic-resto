@@ -138,7 +138,7 @@ Start the Laravel backend locally and make sure its configured database is reach
 For the deployed frontend, set `VITE_API_URL` in the hosting provider's build environment to:
 
 ```env
-VITE_API_URL=https://backend-iconic-resto.onrender.com/api
+VITE_API_URL=http://localhost:8000/api
 ```
 
 ---
@@ -152,7 +152,7 @@ Make sure backend Laravel API is running.
 Example API:
 
 ```txt
-https://backend-iconic-resto.onrender.com/api
+http://localhost:8000/api
 ```
 
 ---
